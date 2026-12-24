@@ -97,7 +97,7 @@
 
   function aside(etape) {
     return h('aside', { class: 'dm-aside' },
-      h('a', { href: 'https://www.matthieujanura.com', class: 'dm-logo', 'aria-label': 'matthieujanura.com' }, h('img', { src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching' })),
+      h('a', { href: 'https://www.matthieujanura.com', class: 'dm-logo', 'aria-label': 'matthieujanura.com' }, h('img', { src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching' })),
       h('h1', { class: 'dm-titre' }, pour ? 'Ton questionnaire' : 'Le sur-mesure'),
       h('p', { class: 'dm-intro' }, pour ? 'Ces questions me donnent ce dont j\'ai besoin pour construire ton programme. Compte 10 minutes.' : 'Ces questions me donnent ce dont j\'ai besoin pour préparer notre appel. Compte 10 minutes. À la fin, tu choisis ton créneau.'),
       h('nav', { class: 'dm-nav', 'aria-label': 'Rubriques du questionnaire' },
@@ -204,7 +204,7 @@
       h('p', { class: 'dm-texte' }, 'Tu reçois la confirmation par e-mail. On se parle au créneau choisi.'));
     U.clear(racine).append(h('div', { class: 'dm fin' },
       h('aside', { class: 'dm-aside' },
-        h('a', { href: 'https://www.matthieujanura.com', class: 'dm-logo' }, h('img', { src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching' })),
+        h('a', { href: 'https://www.matthieujanura.com', class: 'dm-logo' }, h('img', { src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching' })),
         h('h1', { class: 'dm-titre' }, 'Le sur-mesure'),
         h('p', { class: 'dm-intro' }, 'Ta demande est bien envoyée.')),
       h('section', { class: 'dm-carte' },

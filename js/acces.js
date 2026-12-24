@@ -1,7 +1,7 @@
 /* Connexion de l'entraîneur (en ligne seulement), écrans d'attente et politique de confidentialité. */
 (function () {
   const { h } = U;
-  const seul = (el, ...k) => U.clear(el).append(h('div', { class: 'seul' }, h('img', { src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }), h('section', { class: 'carte' }, k)));
+  const seul = (el, ...k) => U.clear(el).append(h('div', { class: 'seul' }, h('img', { src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }), h('section', { class: 'carte' }, k)));
   const secret = (id, label, auto) => { const i = h('input', { id, class: 'input', type: 'password', autocomplete: auto, autocapitalize: 'off', spellcheck: 'false' }); return { i, el: h('div', { class: 'cf' }, h('label', { class: 'cf-l', for: id }, label), i) }; };
 
   window.Acces = {
@@ -48,7 +48,7 @@
         ['Tes droits', ['Tu peux demander à voir tes données, les corriger, les récupérer ou les faire effacer, et retirer ton accord à tout moment, par e-mail à cm.janura@gmail.com. Je réponds sous un mois. Si tu retires ton accord, je ne pourrai plus adapter ton programme à ces informations.',
           'Si tu estimes que tes droits ne sont pas respectés, tu peux saisir la CNIL : www.cnil.fr.']],
       ];
-      U.clear(el).append(h('div', { class: 'seul large pol' }, h('img', { src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }), h('h1', { class: 'dm-titre' }, 'Politique de confidentialité'),
+      U.clear(el).append(h('div', { class: 'seul large pol' }, h('img', { src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }), h('h1', { class: 'dm-titre' }, 'Politique de confidentialité'),
         h('p', { class: 'texte doux' }, 'Application de suivi · 24 décembre 2026. Elle complète la politique du site matthieujanura.com.'), P.map(([t, l]) => h('section', {}, h('h2', {}, t), l.map((x) => h('p', { class: 'texte' }, x))))));
       window.scrollTo(0, 0);
     },

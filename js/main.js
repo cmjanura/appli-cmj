@@ -84,7 +84,7 @@
       location.hash = '#/c/' + m[1];
     };
     U.clear(app).append(h('div', { class: 'seul' },
-      h('img', { src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }),
+      h('img', { src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }),
       h('section', { class: 'carte' },
         h('h1', { class: 'dm-etape' }, inconnu ? 'Ce lien ne fonctionne plus.' : 'Ton espace'),
         h('p', { class: 'texte' }, 'Colle le lien personnel que je t\'ai envoyé sur WhatsApp.'),
@@ -97,7 +97,7 @@
     document.title = 'Maquette · application CMJ';
     const c = Store.data().clients[0];
     U.clear(app).append(h('div', { class: 'seul large' },
-      h('img', { src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }),
+      h('img', { src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }),
       h('h1', { class: 'dm-titre' }, 'Maquette de l\'application'),
       h('p', { class: 'texte doux' }, 'Données fictives, gardées dans ce navigateur. Rien n\'est envoyé.'),
       h('div', { class: 'sommaire' },

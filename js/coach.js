@@ -19,7 +19,7 @@
     const nb = Store.demandes().filter((d) => !d.client).length;
     U.clear(racine).append(h('div', { class: 'co' },
       h('aside', { class: 'co-menu' },
-        h('img', { class: 'co-logo', src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching' }),
+        h('img', { class: 'co-logo', src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching' }),
         h('nav', { 'aria-label': 'Menu coach' }, NAV.map(([k, nom]) =>
           h('a', { href: '#/coach' + (k ? '/' + k : ''), class: ici === k ? 'on' : null, 'aria-current': ici === k ? 'page' : null }, nom,
             k === 'demandes' && nb ? h('span', { class: 'co-nb', 'aria-label': `${nb} à traiter` }, nb) : null)))),

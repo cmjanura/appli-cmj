@@ -104,6 +104,14 @@
         D.version = 10; Store.save();
       }
       if (!D || D.version !== VERSION) D = DEMO.build(U.today());
+      /* Maquette déjà ouverte : le joueur d'exemple devient un pilier de 105 kg, avec des charges à sa mesure */
+      const ex = (D.fiches || {}).c01;
+      if (!Api.actif && ex && ex.poids === '85' && ex.poste === 'Centre') {
+        const N = DEMO.build(U.today()), n = N.fiches.c01;
+        ['taille', 'poids', 'poste', 'objectif', 'force'].forEach((k) => { ex[k] = n[k]; });
+        ['s1', 's2', 's3'].forEach((w) => ['a', 'b'].forEach((l) => { const x = Store.log('c01', w + l), y = N.logs.c01[w + l]; if (x && y) Object.entries(x.exos).forEach(([k, e]) => { const z = y.exos[k]; if (z) e.sets.forEach((t, i) => { if (t.charge != null && z.sets[i]) t.charge = z.sets[i].charge; }); }); }));
+        Object.values(N.mesures.c01).forEach((m, i) => { const c = Object.keys(D.mesures.c01 || {}).sort()[i]; if (c) Object.assign(D.mesures.c01[c], m); });
+      }
       D.clients.forEach((c) => { Store.reprendre(c); Store.accorder(c); }); Store.save();
       return D;
     },

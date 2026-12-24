@@ -1,12 +1,14 @@
 /* Côté coach : pensé d'abord pour l'ordinateur (menu à gauche), utilisable sur téléphone (menu en bas). */
 select.input { font-family: inherit; appearance: none; -webkit-appearance: none; padding-right: 32px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%235D6E86' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center; }
 .co { display: grid; grid-template-columns: 216px minmax(0, 1fr); min-height: 100vh; }
-.co-menu { position: sticky; top: 0; height: 100vh; padding: 28px 16px; background: #fff; border-right: 1px solid var(--bord); }
+.co-menu { position: sticky; top: 0; height: 100vh; padding: 28px 16px; background: var(--navy); }
 .co-logo { height: 30px; display: block; margin: 0 0 28px 8px; }
 .co-menu nav { display: flex; flex-direction: column; gap: 4px; }
 .co-menu nav a { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-radius: 10px; color: var(--texte); text-decoration: none; font-weight: 500; }
-.co-menu nav a:hover { background: var(--fond); }
-.co-menu nav a.on { background: var(--lav-c); color: var(--bleu); font-weight: 600; }
+.co-menu nav a { color: var(--clair); }
+.co-menu nav a:hover { background: var(--navy-2); color: #fff; }
+.co-menu nav a.on { background: var(--bleu); color: #fff; font-weight: 600; }
+.co-menu nav a.on .co-nb { background: #fff; color: var(--bleu); }
 .co-nb { min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--bleu); color: #fff; font-size: 12px; font-weight: 600; text-align: center; }
 .co-corps { width: 100%; max-width: 1180px; padding: 30px 32px 72px; }
 .co-corps > .carte ~ .carte, .co-corps > .chiffres ~ .carte, .co-corps > .carte ~ .btn, .co-corps > .carte ~ .co-lecture { margin-top: 12px; }
@@ -44,9 +46,12 @@ select.input { font-family: inherit; appearance: none; -webkit-appearance: none;
 /* Calendrier */
 .cal { display: flex; flex-direction: column; gap: 12px; }
 .cal-sem { background: #fff; border: 1px solid var(--bord); border-radius: var(--rayon); overflow: hidden; }
-.cal-sem.ici { border-color: var(--bleu); }
+.cal-sem.ici { border-color: var(--navy); }
 .cal-tete { display: flex; align-items: baseline; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--bord); }
 .cal-tete strong { color: var(--navy); font-weight: 600; }
+.cal-sem.ici .cal-tete { background: var(--navy); border-color: var(--navy); color: var(--clair); }
+.cal-sem.ici .cal-tete strong { color: #fff; }
+.cal-sem.ici .cal-tete .lien-btn, .cal-sem.ici .cal-tete .doux { color: var(--lav); }
 .cal-act { margin-left: auto; display: flex; gap: 16px; }
 .cal-act .lien-btn { padding: 0; }
 .cal-jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -301,7 +306,7 @@ a.ligne-p { text-decoration: none; color: var(--texte); }
 @media (min-width: 900px) and (max-width: 1040px) { .ee-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ee-g.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 899px) {
   .co { display: block; }
-  .co-menu { position: fixed; inset: auto 0 0 0; height: auto; padding: 6px 6px calc(6px + var(--bas)); border: 0; border-top: 1px solid var(--bord); z-index: 20; }
+  .co-menu { position: fixed; inset: auto 0 0 0; height: auto; padding: 6px 6px calc(6px + var(--bas)); border: 0; z-index: 20; }
   .co-logo { display: none; }
   .co-menu nav { flex-direction: row; gap: 2px; }
   .co-menu nav a { flex: 1 1 auto; justify-content: center; gap: 4px; padding: 12px 3px; font-size: 12px; }

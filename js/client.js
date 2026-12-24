@@ -92,7 +92,7 @@
   function cadre(titre, contenu) {
     U.clear(racine).append(h('div', { class: 'cl' },
       h('header', { class: 'cl-tete' },
-        h('img', { class: 'cl-logo', src: 'img/logo-symbole.svg', alt: 'Matthieu Janura Coaching' }),
+        h('img', { class: 'cl-logo', src: 'img/symbole-blanc.svg', alt: 'Matthieu Janura Coaching' }),
         h('div', { class: 'cl-noms' }, h('div', { class: 'cl-bonjour' }, `Bonjour ${C.prenom}`), h('h1', { class: 'cl-titre' }, titre)),
         onglets()),
       h('main', { class: 'cl-corps' }, contenu)));
@@ -197,7 +197,7 @@
   function accord() {
     let age = null; const err = h('p', { class: 'q-err', role: 'alert' }), ok = h('input', { type: 'checkbox' });
     const opt = (v, t) => h('label', { class: 'case' }, h('input', { type: 'radio', name: 'age', onchange: () => { age = v; } }), h('span', {}, t));
-    U.clear(racine).append(h('div', { class: 'seul' }, h('img', { src: 'img/logo-horizontal.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }), h('section', { class: 'carte acc' },
+    U.clear(racine).append(h('div', { class: 'seul' }, h('img', { src: 'img/logo-blanc.svg', alt: 'Matthieu Janura Coaching', class: 'seul-logo' }), h('section', { class: 'carte acc' },
       h('h1', { class: 'dm-etape' }, `Bienvenue ${C.prenom}`), h('p', { class: 'texte' }, 'Avant de commencer, j\'ai besoin de ton accord. Ici, tu notes tes séances, ta forme, tes douleurs et tes mesures, et tu envoies tes photos et tes vidéos de tests.'),
       h('label', { class: 'case' }, ok, h('span', {}, 'J\'accepte que Matthieu Janura utilise ces informations, y compris celles sur ma santé, mes photos et mes vidéos, pour construire et adapter mon programme.')),
       opt('majeur', 'J\'ai 18 ans ou plus.'), opt('parent', 'J\'ai moins de 18 ans, et un de mes parents est d\'accord.'),
@@ -217,7 +217,7 @@
     const d = U.parse(s.date);
     if (enPanne(s)) return h('div', { class: 'carte sc ferme' }, h('div', { class: 'sc-date' }, h('span', {}, U.JOURS[d.getDay()].slice(0, 3) + '.'), h('strong', {}, d.getDate())), h('div', { class: 'sc-corps' }, h('div', { class: 'sc-nom' }, s.nom), h('div', { class: 'sc-info' }, 'Versement en attente')), h('span', { class: 'etat afaire' }, 'Bloquée'));
     return h('a', { class: 'carte sc', href: lien('s/' + s.id) },
-      h('div', { class: 'sc-date' }, h('span', {}, U.JOURS[d.getDay()].slice(0, 3) + '.'), h('strong', {}, d.getDate())),
+      h('div', { class: `sc-date${L && L.fini ? ' faite' : ''}` }, h('span', {}, U.JOURS[d.getDay()].slice(0, 3) + '.'), h('strong', {}, d.getDate())),
       h('div', { class: 'sc-corps' },
         h('div', { class: 'sc-nom' }, s.nom),
         h('div', { class: 'sc-info' }, `${L && L.fini && L.rpe != null ? `RPE ${L.rpe} · ` : ''}${nb} ${nb > 1 ? 'exercices' : 'exercice'} · ${s.blocs.map((b) => b.nom).join(', ')}`)),

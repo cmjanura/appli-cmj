@@ -103,8 +103,8 @@
 
   /* Fiche récapitulative fictive, d'après « Fiche récapitulative - exemple fictif.pdf » */
   const FICHE = {
-    partagee: true, age: '22', taille: '181', poids: '85', sport: 'Rugby', poste: 'Centre', niveau: 'Fédérale 2',
-    objectif: 'Passer devant à l\'impact et ne plus subir en fin de match.', echeance: 'les matchs retour, en janvier',
+    partagee: true, age: '22', taille: '183', poids: '105', sport: 'Rugby', poste: 'Pilier droit', niveau: 'Fédérale 2',
+    objectif: 'Ne plus subir en mêlée en fin de match et passer devant à l\'impact.', echeance: 'les matchs retour, en janvier',
     contraintes: [['Séances', '3 par semaine, 1 h 15 maximum'], ['Jours', 'Lundi, jeudi et samedi'], ['Quotidien', 'Travail physique, 6 à 7 h de sommeil : un programme passe, sans surcharge']],
     ressources: [['Lieu', 'Salle de sport'], ['Matériel', 'Barre, rack, haltères, banc, poulies, barre de traction'], ['Sport', '2 entraînements de 1 h 30, match chaque week-end'], ['Musculation', '2 à 4 ans']],
     blessures: [
@@ -133,7 +133,7 @@
     morpho: { vus: { clavicules: 'Moyennes', cage: 'Épaisse et étendue', abdomen: 'Moyen' },
       textes: { envergure: 'La barre fait plus de chemin au développé couché et aux tractions : tes charges ne se comparent pas à celles des autres. Au soulevé de terre, tu pars plus haut, c\'est un avantage.', femur: 'Au squat, ton buste s\'incline davantage, c\'est normal. Talons surélevés, pieds un peu plus larges ou squat avant : on garde la variante où tu es bien.', cage: 'La barre fait moins de chemin au développé couché.' },
       forts: 'Dos et trapèzes', faibles: 'Fessiers et ischios' },
-    force: { squat: { kg: 80, reps: 5, max: 96, v: 'À travailler' }, sdt: { kg: 110, reps: 5, max: 132, v: 'OK' }, dc: { kg: 60, reps: 5, max: 72, v: 'À travailler' }, traction: { kg: 0, reps: 6, max: 105, v: 'OK' } },
+    force: { squat: { kg: 125, reps: 5, max: 150, v: 'À travailler' }, sdt: { kg: 160, reps: 5, max: 192, v: 'OK' }, dc: { kg: 90, reps: 5, max: 108, v: 'À travailler' }, traction: { kg: 0, reps: 5, max: 126, v: 'OK' } },
     axes: [
       { titre: 'La force d\'abord', texte: 'Ton squat et ton développé couché sont en dessous de ce que demande ton poste : c\'est la priorité de tes 12 semaines.', refs: ['squat', 'dc'] },
       { titre: 'Ta cheville droite', texte: '35° contre 42° à gauche. On la libère pour descendre plus bas sans compenser avec le buste.', refs: ['genou_mur'] },
@@ -163,22 +163,22 @@
 
   /* Temps fictifs des semaines passées, en secondes */
   const TEMPS = {
-    sprint: [[3.21, 3.18, 3.19, 3.22], [3.17, 3.14, 3.16, 3.18], [3.15, 3.11, 3.12, 3.16]],
-    fractionne: [[92, 93, 95, 97], [91, 91, 93, 94], [89, 90, 90, 92]],
+    sprint: [[3.39, 3.36, 3.37, 3.4], [3.35, 3.32, 3.34, 3.36], [3.33, 3.29, 3.3, 3.34]],
+    fractionne: [[98, 99, 101, 104], [97, 97, 99, 101], [95, 96, 96, 98]],
     planche_lat: [[32, 30], [35, 32], [38, 35]],
   };
 
   /* Charges fictives des semaines passées : charge de départ, progression par semaine, RER faits */
   const PASSE = {
-    squat: { base: 80, pas: 2.5, rer: [[3, 3, 2, 2], [2, 2, 2, 2], [3, 2, 2, 2]] },
-    dc: { base: 60, pas: 2.5, rer: [[3, 3, 3, 2], [3, 2, 2, 2], [2, 2, 2, 1]] },
-    sdt_jt: { base: 50, pas: 5, rer: [[4, 4, 3], [3, 3, 3], [3, 3, 3]] },
+    squat: { base: 130, pas: 2.5, rer: [[3, 3, 2, 2], [2, 2, 2, 2], [3, 2, 2, 2]] },
+    dc: { base: 95, pas: 2.5, rer: [[3, 3, 3, 2], [3, 2, 2, 2], [2, 2, 2, 1]] },
+    sdt_jt: { base: 90, pas: 5, rer: [[4, 4, 3], [3, 3, 3], [3, 3, 3]] },
     tyi: { base: 3, pas: 0, rer: [[3, 3], [4, 3], [4, 4]] },
     pallof: { base: 10, pas: 0, rer: [[3, 3], [3, 3], [4, 4]] },
-    militaire: { base: 40, pas: 2.5, rer: [[3, 2, 2, 2], [2, 2, 2, 2], [2, 2, 2, 1]] },
-    tractions: { base: 0, pas: 2.5, rer: [[2, 2, 2, 1], [2, 2, 1, 1], [2, 2, 2, 1]] },
-    rowing: { base: 24, pas: 2, rer: [[3, 3, 2], [2, 2, 2], [2, 2, 2]] },
-    legcurl: { base: 35, pas: 2.5, rer: [[3, 2, 2], [2, 2, 2], [3, 3, 2]] },
+    militaire: { base: 55, pas: 2.5, rer: [[3, 2, 2, 2], [2, 2, 2, 2], [2, 2, 2, 1]] },
+    tractions: { base: 0, pas: 0, rer: [[2, 2, 2, 1], [2, 2, 1, 1], [2, 2, 2, 1]] },
+    rowing: { base: 36, pas: 2, rer: [[3, 3, 2], [2, 2, 2], [2, 2, 2]] },
+    legcurl: { base: 45, pas: 2.5, rer: [[3, 2, 2], [2, 2, 2], [3, 3, 2]] },
   };
 
   /* États de forme (fatigue, sommeil, courbatures, stress, humeur) et RPE fictifs des 9 séances passées */
@@ -187,9 +187,9 @@
   const DUREES = [68, 62, 55, 71, 64, 58, 66, 70, 57];
   /* Mesures fictives des 3 semaines passées */
   const MESURES = [
-    { poids: 85.2, taille: 88, poitrine: 104, epaules: 121, bras: 36.5, cuisse: 59 },
-    { poids: 84.8, taille: 87.5, poitrine: 104.5, epaules: 121.5, bras: 36.5, cuisse: 59.5 },
-    { poids: 84.9, taille: 87, poitrine: 105, epaules: 122, bras: 37, cuisse: 60 },
+    { poids: 105.4, taille: 99, poitrine: 115, epaules: 130, bras: 41, cuisse: 68 },
+    { poids: 105.1, taille: 98.5, poitrine: 115.5, epaules: 130.5, bras: 41, cuisse: 68.5 },
+    { poids: 104.8, taille: 98, poitrine: 116, epaules: 131, bras: 41.5, cuisse: 69 },
   ];
 
   function build(today) {
@@ -253,7 +253,7 @@
       const L = { date: s.date, fini: true, exos: {}, duree: [48, 35, 31][n], rpe: [7, 8, 5][n], commentaire: ['Le squat est encore haut, à revoir en vidéo.', '', ''][n],
         forme: { date: s.date, fatigue: 4, sommeil: [3, 4, 4][n], courbatures: [5, 3, 3][n], stress: 4, humeur: 4, douleur: null } };
       s.blocs.forEach((b) => b.exos.forEach((p, i) => {
-        const ex = PASSE[p.exo], kg = ex ? Math.round((ex.base * 0.6) / 2.5) * 2.5 : null;
+        const ex = PASSE[p.exo], kg = ex ? Math.round((ex.base * (ex.base > 20 ? 0.37 : 0.6)) / 2.5) * 2.5 : null;
         L.exos[`${b.lettre}${i + 1}`] = { sets: Array.from({ length: p.series }, (_, k) => ({ charge: kg, temps: null, km: p.exo === 'footing' ? 4.2 : null, m: p.exo === 'inter3030' ? [1180, 1140][k] : null, reps: parseInt(p.reps, 10) || null, rer: ex ? ex.rer[0][k] : null, fait: true })) };
       }));
       logs2[s.id] = L;
