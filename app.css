@@ -560,3 +560,11 @@ button.ress-l:hover .ress-nom { color: var(--bleu); }
 .met-muet { margin: 0; padding: 10px 14px; border: 1px solid var(--rouge); border-radius: 12px; color: var(--rouge); font-size: 14px; text-align: left; }
 .met-sons button { padding: 8px 12px; font-size: 14px; white-space: nowrap; }
 .met-sons + .note { max-width: 34ch; }
+
+/* Supprimer une photo ou une vidéo */
+.vgn-w { position: relative; display: inline-flex; }
+.vgn-x { position: absolute; top: -10px; right: -10px; width: 34px; height: 34px; padding: 0; border: 0; background: none; font-size: 0; cursor: pointer; }
+.vgn-x::before { content: '×'; position: absolute; inset: 5px; display: grid; place-items: center; border-radius: 50%; background: #fff; border: 1px solid var(--bord); color: var(--rouge); font-size: 17px; font-weight: 600; line-height: 1; box-shadow: 0 1px 4px rgba(13, 27, 42, .22); }
+.vgn-x:disabled::before { opacity: .45; }
+.vgns { gap: 14px; padding-top: 6px; }
+.btn.suppr { width: 100%; color: var(--rouge); }

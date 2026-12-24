@@ -133,5 +133,16 @@
   });
   route();
 
-  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  /* Nouvelle version : sur l'écran d'accueil, l'iPhone garde l'ancienne page ouverte des jours entiers. On vérifie au retour dans l'appli
+     et toutes les 10 minutes, puis la page se recharge seule, jamais pendant une saisie, une séance ou un envoi. */
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    const deja = !!navigator.serviceWorker.controller; let neuve = false, vue = Date.now(), reg = null;
+    const recharger = () => { if (neuve && libre() && !Medias.occupe() && !/^#\/demande/.test(location.hash)) { neuve = false; location.reload(); } };
+    const verifier = () => { if (reg && !neuve) { vue = Date.now(); reg.update().catch(() => {}); } recharger(); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (deja) { neuve = true; recharger(); } });
+    navigator.serviceWorker.register('sw.js').then((r) => { reg = r; }).catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier(); });
+    window.addEventListener('hashchange', () => setTimeout(recharger, 50));
+    setInterval(() => { if (neuve || Date.now() - vue > 600000) verifier(); }, 30000);
+  }
 })();

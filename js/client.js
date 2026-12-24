@@ -236,7 +236,7 @@
   }
   /* Sa fiche, une fois partagée par l'entraîneur, et l'import de ses photos et vidéos de tests */
   function voletAnalyse(partagee) {
-    const consignes = h('p', { class: 'texte doux' }, 'Pose ton téléphone, ne le tiens pas à la main. Un test filmé du mauvais angle est un test que je ne peux pas mesurer. Note aussi ce que tu ressens en fin de mouvement : un étirement (ça tire dans le muscle) ou un pincement (ça bloque ou ça pince dans l\'articulation). Rien de spécial : laisse vide.');
+    const consignes = h('p', { class: 'texte doux' }, 'Pose ton téléphone, ne le tiens pas à la main. Un test filmé du mauvais angle est un test que je ne peux pas mesurer. Note aussi ce que tu ressens en fin de mouvement : un étirement (ça tire dans le muscle) ou un pincement (ça bloque ou ça pince dans l\'articulation). Rien de spécial : laisse vide.', h('br', {}), h('br', {}), 'Une vidéo courte part plus vite : 10 à 20 secondes par côté suffisent, en 1080p plutôt qu\'en 4K.');
     const relances = h('p', { class: 'texte doux' }, 'Fais-le en plusieurs fois si tu veux : ce qui est importé reste. À froid, en dehors d\'un entraînement, et sans forcer sur une douleur.');
     if (partagee) return [Fiche.vue(C), h('details', { class: 'fi-det plein' }, h('summary', {}, 'Mon profil, mes photos, vidéos et longueurs'), profil(), relances, consignes, Medias.tests(C), Medias.corps(C))];
     /* Les tests d'abord : c'est ce qui bloque la suite */

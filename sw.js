@@ -1,5 +1,5 @@
 /* Réseau d'abord, copie de secours ensuite : l'appli s'ouvre même sans réseau, et une mise à jour arrive au prochain lancement. */
-const CACHE = 'cmj-v1.2';
+const CACHE = 'cmj-v1.3';
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(

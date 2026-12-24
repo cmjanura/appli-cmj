@@ -25,6 +25,8 @@
   /* ---------- Envoi et téléchargement ---------- */
   const MORCEAU = 5 * 1024 * 1024, avance = {}, ecoutes = new Set();
   let envoi = false, reprise = null;
+  /* encours : envois qui tournent ; annules : fichiers supprimés, même au milieu d'un envoi */
+  const encours = new Map(), annules = new Set();
   const dire = () => ecoutes.forEach((f) => f());
   const b64 = (blob) => new Promise((ok, non) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => non(r.error); r.readAsDataURL(blob); });
   const octets = (t) => { const s = atob(t), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; };
@@ -32,6 +34,7 @@
   /* Du téléphone droit vers Google Drive, en un seul envoi. Rend vrai si tout est parti ; sinon le serveur dira où reprendre. */
   const direct = (uri, m, recu) => new Promise((ok) => {
     const f = m.fichier, x = new XMLHttpRequest(); let garde;
+    if (encours.has(m.id)) encours.get(m.id).couper = () => x.abort();
     const veille = () => { clearTimeout(garde); garde = setTimeout(() => x.abort(), 90000); };   /* plus rien ne bouge : on coupe et on reprend */
     x.open('PUT', uri); x.setRequestHeader('Content-Range', `bytes ${recu}-${f.size - 1}/${f.size}`);
     x.upload.onprogress = (e) => { veille(); avance[m.id] = Math.min(99, Math.round(((recu + e.loaded) / f.size) * 100)); dire(); };
@@ -43,21 +46,24 @@
     const debut = () => Api.appel('media.debut', { ...base_(), n: m.n, type: m.type, taille: f.size, date: m.date, origine: location.origin });
     const etat = () => Api.appel('media.etat', base_());
     let r = null, essais = 0, rates = 0;
+    const vif = () => { if (annules.has(m.id)) throw new Error('Supprimé'); };
     if (m.commence) { try { r = await etat(); } catch (e) { if (!e.serveur) throw e; } }
-    if (!r) { r = await debut(); m.commence = true; await garder(m); }
+    if (!r) { vif(); r = await debut(); m.commence = true; vif(); await garder(m); }
     while (!r.fini) {
+      vif();
       avance[m.id] = Math.round((r.recu / f.size) * 100); dire();
       try {
         /* Deux envois directs de suite sans que rien n'arrive : on passe par le serveur, plus lent mais toujours possible */
         if (r.uri && rates < 2) {
           const avant = r.recu, tout = await direct(r.uri, m, r.recu);
+          vif();
           if (!tout) await attendre(1500);   /* Google range d'abord ce qu'il a reçu */
           r = await etat();
           if (!r.fini) rates = r.recu > avant ? 0 : rates + 1;
         } else r = await Api.appel('media.morceau', { ...base_(), debut: r.recu, b64: await b64(f.slice(r.recu, r.recu + MORCEAU)) });
       } catch (e) { if (!e.serveur || !/recommencer/.test(e.message) || ++essais > 2) throw e; r = await debut(); }
     }
-    m.etat = 'envoye'; await garder(m); delete avance[m.id];
+    vif(); m.etat = 'envoye'; await garder(m); delete avance[m.id];
     Store.noterMedia(m.cid, { id: m.id, n: m.n, type: m.type, date: m.date, taille: f.size, ok: true }); dire();
   }
   /* L'entraîneur télécharge droit depuis son Drive, avec un jeton gardé le temps du téléchargement */
@@ -86,22 +92,33 @@
     suivre(el, f) { const g = () => { if (el.isConnected) f(); else ecoutes.delete(g); }; ecoutes.add(g); },
     avancement: (m) => (m.etat === 'refuse' ? 'Refusé' : avance[m.id] != null ? `Envoi ${avance[m.id]} %` : m.etat === 'a_envoyer' ? 'En attente' : !m.ok && !m.fichier ? 'Envoi en cours' : null),
     async enAttente(cid) { try { return (await tous()).filter((m) => m.cid === cid && m.etat === 'a_envoyer').length; } catch (e) { return 0; } },
+    occupe: () => envoi,
+    /* Deux fichiers à la fois : l'ouverture et la confirmation de l'un se font pendant que l'autre part */
     async envoyer() {
       if (!Api.actif || envoi) return;
-      envoi = true; clearTimeout(reprise); let verrou = null;
-      try {
-        for (;;) {
-          const m = (await tous()).filter((x) => x.etat === 'a_envoyer' && Store.accesMedia(x.cid)).sort((a, b) => a.date - b.date)[0];
-          if (!m) break;
-          if (!verrou && navigator.wakeLock) { try { verrou = await navigator.wakeLock.request('screen'); } catch (e) { /* l'écran pourra s'éteindre */ } }
-          try { await envoyerUn(m); }
+      envoi = true; clearTimeout(reprise); let verrou = null, panne = null; const pris = new Set();
+      const ouvrier = async () => {
+        while (!panne) {
+          const m = (await tous()).filter((x) => x.etat === 'a_envoyer' && !pris.has(x.id) && !annules.has(x.id) && Store.accesMedia(x.cid)).sort((a, b) => a.date - b.date)[0];
+          if (!m) return;
+          pris.add(m.id);
+          const tour = { m }; encours.set(m.id, tour); tour.fin = envoyerUn(m);
+          try { await tour.fin; }
           catch (e) {
-            if (e.serveur && /trop lourd|plein|Seulement|inconnu/.test(e.message)) { m.etat = 'refuse'; await garder(m); delete avance[m.id]; U.toast(e.message); dire(); continue; }
-            throw e;
-          }
+            delete avance[m.id];
+            if (annules.has(m.id)) { pris.delete(m.id); continue; }
+            if (e.serveur && /trop lourd|plein|Seulement|inconnu/.test(e.message)) { m.etat = 'refuse'; await garder(m); U.toast(e.message); dire(); continue; }
+            panne = e;
+          } finally { encours.delete(m.id); }
         }
-      } catch (e) { Object.keys(avance).forEach((k) => delete avance[k]); dire(); reprise = setTimeout(() => Medias.envoyer(), 20000); }
-      finally { envoi = false; if (verrou) verrou.release().catch(() => {}); }
+      };
+      try {
+        if (navigator.wakeLock && (await tous()).some((x) => x.etat === 'a_envoyer')) { try { verrou = await navigator.wakeLock.request('screen'); } catch (e) { /* l'écran pourra s'éteindre */ } }
+        await Promise.all([ouvrier(), ouvrier()]);
+      } catch (e) { panne = e; }
+      envoi = false; if (verrou) verrou.release().catch(() => {});
+      if (panne) { Object.keys(avance).forEach((k) => delete avance[k]); reprise = setTimeout(() => Medias.envoyer(), 20000); }
+      dire();
     },
     /* Rend le fichier lisible : déjà sur l'appareil, ou téléchargé morceau par morceau */
     async charger(m, dit) {
@@ -123,10 +140,27 @@
       prevenir(); Medias.envoyer();
       if (refuses) U.toast('Seulement des photos ou des vidéos.');
     },
+    /* Supprime partout : sur l'appareil, chez l'entraîneur et dans son Drive. Un envoi en cours est d'abord coupé. */
     async supprimer(m) {
-      if (Api.actif && Store.medias(m.cid).some((x) => x.id === m.id) || m.commence) { await Api.appel('media.suppr', { ...Store.accesMedia(m.cid), id: m.id }); Store.noterMedia(m.cid, m, true); }
-      try { await faire('readwrite', (s) => s.delete(m.id)); } catch (e) { if (!Api.actif) throw e; }
-      urls.delete(m.id); prevenir();
+      annules.add(m.id);
+      try {
+        const tour = encours.get(m.id);
+        if (tour) { if (tour.couper) tour.couper(); await tour.fin.catch(() => {}); }
+        const ici = tour ? tour.m : await faire('readonly', (s) => s.get(m.id)).catch(() => null), la = Store.enLigne && Store.medias(m.cid).find((x) => x.id === m.id);
+        if (Api.actif && (la || (ici && ici.commence))) {
+          const acces = { ...Store.accesMedia(m.cid), id: m.id };
+          /* Coupé juste à la fin, le fichier peut être déjà dans le Drive : le serveur le retrouve ici, puis l'efface */
+          if (!(la && la.ok)) { try { await Api.appel('media.etat', acces); } catch (e) { if (!e.serveur) throw e; } }
+          await Api.appel('media.suppr', acces); Store.noterMedia(m.cid, m, true);
+        }
+        try { await faire('readwrite', (s) => s.delete(m.id)); } catch (e) { if (!Api.actif) throw e; }
+      } catch (e) { annules.delete(m.id); setTimeout(() => Medias.envoyer(), 500); throw e; }
+      urls.delete(m.id); delete avance[m.id]; prevenir(); dire();
+    },
+    /* Demande confirmation, supprime, et dit si ça n'a pas marché. Rend vrai si le fichier n'existe plus. */
+    async demanderSuppr(m, suite = '') {
+      if (!await U.confirmer(`Supprimer cette ${estVideo(m) ? 'vidéo' : 'photo'} ? C'est définitif.${suite ? ` ${suite}` : ''}`, 'Supprimer')) return false;
+      try { await Medias.supprimer(m); U.toast(estVideo(m) ? 'Vidéo supprimée.' : 'Photo supprimée.'); return true; } catch (e) { U.toast(`Pas supprimée. ${e.message}`); return false; }
     },
     async viderClient(cid) { for (const m of (await tous()).filter((x) => x.cid === cid)) await faire('readwrite', (s) => s.delete(m.id)); },
     vider: () => faire('readwrite', (s) => s.clear()).catch(() => {}),
@@ -147,6 +181,15 @@
       return h('button', { type: 'button', class: 'vgn' + (estVideo(m) ? ' film' : ''), 'aria-label': `${quoi} importée le ${U.fmtDM(U.iso(new Date(m.date)))}${av ? `, ${av.toLowerCase()}` : ''}`, onclick }, v, av ? h('span', { class: 'vgn-av' }, av) : null);
     },
 
+    /* Côté joueur : la vignette et sa croix */
+    rang(zone, l, remplir) {
+      const signe = l.map((m) => `${m.id}${!!m.ok}${m.etat}${!!m.fichier}${!!Medias.avancement(m)}`).join();
+      if (zone.dataset.signe === signe && l.length) { l.forEach((m, i) => { const t = zone.children[i].querySelector('.vgn-av'); if (t) t.textContent = Medias.avancement(m); }); return; }   /* sinon, la croix changerait sous le doigt à chaque pour cent */
+      zone.dataset.signe = signe; zone.hidden = !l.length;
+      U.clear(zone).append(...l.map((m) => h('span', { class: 'vgn-w' }, Medias.vignette(m, () => voir(m, remplir)),
+        h('button', { type: 'button', class: 'vgn-x', 'aria-label': `Supprimer ${estVideo(m) ? 'cette vidéo' : 'cette photo'}`, onclick: async (e) => { const b = e.currentTarget; b.disabled = true; if (await Medias.demanderSuppr(m)) remplir(); else b.disabled = false; } }, '×'))));
+    },
+
     /* Côté joueur : tous les tests rangés par position, la consigne, ses fichiers et ce qu'il a senti. Tout est replié : la liste est longue, il avance quand il veut. */
     tests(c) {
       const R = Store.releve(c.id), total = h('p', { class: 'ts-total', role: 'status' }), nbs = {}, majs = [], tout = Bilan.PARTIES.flatMap(([, l]) => l);
@@ -155,12 +198,12 @@
       const un = (n) => {
         const g = Bilan.parN(n), r = R[n] || (R[n] = {}), zone = h('div', { class: 'vgns' }), etat = h('span', { class: 'ts-etat' });
         const poser = (l) => {
-          U.clear(zone).append(...l.map((m) => Medias.vignette(m, () => voir(m, remplir)))); zone.hidden = !l.length;
+          Medias.rang(zone, l, remplir);
           nbs[n] = l.length; etat.textContent = l.length ? l.map(Medias.avancement).find(Boolean) || (l.length > 1 ? `${l.length} fichiers` : 'Importé') : 'À filmer'; etat.classList.toggle('fait', !!l.length);
         };
         const remplir = async () => { try { poser(await Medias.liste(c.id, n)); } catch (e) { poser([]); } compter(); };
         charge.then((l) => poser(l.filter((m) => m.n === n)));
-        Medias.suivre(zone, async () => { const l = await Medias.liste(c.id, n).catch(() => []); if (l.length) poser(l); });
+        Medias.suivre(zone, async () => { const l = await Medias.liste(c.id, n).catch(() => null); if (l && (l.length || nbs[n])) { poser(l); compter(); } });
         const choix = (cle, nom) => h('div', { class: 'sens' }, h('span', {}, nom), ['Étirement', 'Pincement'].map((v) => {
           const b = h('button', { type: 'button', class: 'opt' + (r[cle] === v ? ' on' : ''), 'aria-pressed': String(r[cle] === v), onclick: () => {
             r[cle] = r[cle] === v ? null : v; Store.save();
@@ -190,7 +233,7 @@
     /* Les longueurs du corps et les photos, pour les proportions. Rien n'est obligatoire. */
     corps(c) {
       const R = Store.releve(c.id), o = R.os || (R.os = {}), n = Bilan.PHOTOS.n, zone = h('div', { class: 'vgns' });
-      const remplir = async () => { let l = []; try { l = await Medias.liste(c.id, n); } catch (e) { /* navigation privée */ } U.clear(zone).append(...l.map((m) => Medias.vignette(m, () => voir(m, remplir)))); zone.hidden = !l.length; };
+      const remplir = async () => { let l = []; try { l = await Medias.liste(c.id, n); } catch (e) { /* navigation privée */ } Medias.rang(zone, l, remplir); };
       remplir();
       return h('section', { class: 'carte ts' }, h('h2', { class: 'fi-t' }, 'Les longueurs de ton corps'), h('p', { class: 'petit doux' }, 'Elles me servent à choisir tes variantes d\'exercices. Au mètre ruban, pieds nus, au demi-centimètre près. À deux, c\'est plus précis. Touche « Où prendre la mesure ? » pour voir le schéma.'),
         Bilan.OS.map((s) => { const i = h('input', { id: `os-${s.id}`, class: 'input', inputmode: 'decimal', autocomplete: 'off', value: o[s.id] != null ? U.num(o[s.id]) : '', onchange: () => {
@@ -205,7 +248,7 @@
   function voir(m, apres) {
     const zone = h('div', {}, h('p', { class: 'texte doux', role: 'status' }, 'Téléchargement…'));
     const s = U.sheet(estVideo(m) ? 'Ta vidéo' : 'Ta photo', h('div', { class: 'voir' }, zone,
-      h('button', { type: 'button', class: 'lien-btn', onclick: async () => { try { await Medias.supprimer(m); s.fermer(); apres(); } catch (e) { U.toast(e.message); } } }, 'Supprimer')), { large: true });
+      h('button', { type: 'button', class: 'btn ghost suppr', onclick: async () => { if (await Medias.demanderSuppr(m)) { s.fermer(); apres(); } } }, estVideo(m) ? 'Supprimer cette vidéo' : 'Supprimer cette photo')), { large: true });
     const poser = () => U.clear(zone).append(estVideo(m) ? h('video', { src: url(m), controls: true, playsinline: true }) : h('img', { src: url(m), alt: '' }));
     if (m.fichier) poser(); else Medias.charger(m, (p) => { zone.firstChild.textContent = `Téléchargement ${p} %`; }).then(poser).catch((e) => { zone.firstChild.textContent = e.message; });
   }

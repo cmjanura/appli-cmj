@@ -251,6 +251,13 @@
       scene.append(vue, svg, loupe);
     }
     const importer = () => Medias.importer(c.id, g.n, () => charger(true));
+    /* Vidéo mal filmée, ou déjà analysée : elle part aussi du Drive et de l'espace du joueur */
+    const supprimer = async () => {
+      const m = media; if (!m) return;
+      if (Store.enLigne && !m.ok && !m.etat) return U.toast('Elle est encore en cours d\'envoi chez le joueur.');
+      const notes = Object.values(f.angles).some((a) => a.f === m.id) ? 'Les angles déjà notés restent dans la fiche.' : '';
+      if (await Medias.demanderSuppr(m, [notes, medias.length === 1 && !f.partagee && !g.photo ? `Le test redevient « À filmer » pour ${c.prenom}.` : ''].filter(Boolean).join(' '))) charger('premier');
+    };
     const choisir = (x) => {
       cible = x; const a = f.angles[cle(x)], m = a && medias.find((k) => k.id === a.f);
       pts = m ? a.pts.map((p) => p.slice()) : [];
@@ -283,8 +290,8 @@
     }
     async function charger(dernier) {
       try { medias = await Medias.liste(c.id, g.n); } catch (e) { medias = []; }
-      U.clear(bande).append(...medias.map((m) => Medias.vignette(m, () => { pts = []; afficher(m); dessiner(); })), ...(medias.length ? [petit('Importer', importer)] : []));
-      if (dernier) { pts = []; afficher(medias[medias.length - 1]); dessiner(); } else if (cible && f.angles[cle(cible)]) choisir(cible); else { afficher(medias[0] || null); dessiner(); }
+      U.clear(bande).append(...medias.map((m) => Medias.vignette(m, () => { pts = []; afficher(m); dessiner(); })), ...(medias.length ? [petit('Importer', importer), petit('Supprimer', supprimer, { label: 'Supprimer le fichier affiché' })] : []));
+      if (dernier) { pts = []; afficher(dernier === 'premier' ? medias[0] || null : medias[medias.length - 1]); dessiner(); } else if (cible && f.angles[cle(cible)]) choisir(cible); else { afficher(medias[0] || null); dessiner(); }
     }
     dessiner(); charger();
     /* Suivant et précédent : dans l'ordre des articulations, comme dans l'analyse */
