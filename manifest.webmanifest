@@ -1,0 +1,16 @@
+{
+  "name": "Matthieu Janura Coaching",
+  "short_name": "CMJ",
+  "description": "Ton programme sur-mesure, tes séances et ton suivi avec Matthieu Janura.",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F7FF",
+  "theme_color": "#F5F7FF",
+  "lang": "fr",
+  "icons": [
+    { "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icone-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
