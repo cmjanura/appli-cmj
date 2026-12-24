@@ -82,7 +82,7 @@
   /* ---------- Clients ---------- */
   function vueClients() {
     const l = Store.clients();
-    cadre('', 'Clients', l.length ? h('div', { class: 'co-grille' }, l.map((c) => {
+    cadre('', 'Clients', [placeDrive(), l.length ? h('div', { class: 'co-grille' }, l.map((c) => {
       const e = etat(c);
       return h('a', { class: 'carte co-client', href: `#/coach/c/${c.id}` },
         h('div', { class: 'co-client-t' }, h('strong', {}, c.prenom), h('span', { class: 'doux' }, c.code)),
@@ -91,7 +91,23 @@
         kv('Cette semaine', e.sem.length ? `${e.faites} sur ${pluriel(e.sem.length, 'séance')}` : 'Pas de séance'),
         kv('Dernière séance', e.dernier ? `${e.dernier.score != null ? `Forme ${e.dernier.score}/25` : ''}${e.dernier.rpe != null ? ` · RPE ${e.dernier.rpe}` : ''}` : '—'),
         e.alertes.length ? h('div', { class: 'alertes' }, e.alertes.map(([t, m]) => h('span', { class: 'alerte ' + t }, m))) : null);
-    })) : h('p', { class: 'texte' }, 'Pas encore de client.'), { actions: bouton('Nouveau client', () => nouveauClient(), '') });
+    })) : h('p', { class: 'texte' }, 'Pas encore de client.')], { actions: bouton('Nouveau client', () => nouveauClient(), '') });
+  }
+
+  /* La place prise dans le compte Google : une ligne discrète, une alerte à partir de 80 %. Relue une fois par heure au plus. */
+  let place = null;
+  function placeDrive() {
+    if (!Store.enLigne) return null;
+    const el = h('p', { class: 'petit doux co-place', hidden: true, role: 'status' }), go = (o) => `${U.num(Math.round((o / 1073741824) * 10) / 10)} Go`;
+    const poser = () => {
+      if (!place || !place.total) return;
+      const part = place.pris / place.total, plein = part >= 0.8;
+      el.textContent = `Compte Google : ${go(place.pris)} pris sur ${go(place.total)}.${plein ? ' Il se remplit : supprime des vidéos déjà analysées ou prends plus de place. Une fois plein, les vidéos n\'arrivent plus et Gmail ne reçoit plus rien.' : ''}`;
+      el.classList.toggle('plein', plein); el.hidden = false;
+    };
+    if (place && Date.now() - place.lu < 3600000) poser();
+    else Api.appel('coach.stockage', { session: Store.sessionCoach() }).then((p) => { place = { ...p, lu: Date.now() }; poser(); }).catch(() => {});
+    return el;
   }
 
   function nouveauClient(demande) {

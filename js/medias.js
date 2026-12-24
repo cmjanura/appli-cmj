@@ -1,5 +1,5 @@
 /* Photos et vidéos des tests de mobilité, importées par le joueur (ou par l'entraîneur s'il les a reçues autrement).
-   Le fichier est d'abord gardé sur l'appareil (IndexedDB). En ligne, il part ensuite en morceaux vers le Google Drive de l'entraîneur ; si le réseau coupe, l'envoi reprend.
+   Le fichier est d'abord gardé sur l'appareil (IndexedDB). En ligne, il part ensuite directement vers le Google Drive de l'entraîneur ; si le réseau coupe, l'envoi reprend où il en était.
    L'autre côté le télécharge quand il l'ouvre. En démo, rien ne quitte ce navigateur. */
 (function () {
   const { h } = U;
@@ -28,20 +28,45 @@
   const dire = () => ecoutes.forEach((f) => f());
   const b64 = (blob) => new Promise((ok, non) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => non(r.error); r.readAsDataURL(blob); });
   const octets = (t) => { const s = atob(t), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; };
+  const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  /* Du téléphone droit vers Google Drive, en un seul envoi. Rend vrai si tout est parti ; sinon le serveur dira où reprendre. */
+  const direct = (uri, m, recu) => new Promise((ok) => {
+    const f = m.fichier, x = new XMLHttpRequest(); let garde;
+    const veille = () => { clearTimeout(garde); garde = setTimeout(() => x.abort(), 90000); };   /* plus rien ne bouge : on coupe et on reprend */
+    x.open('PUT', uri); x.setRequestHeader('Content-Range', `bytes ${recu}-${f.size - 1}/${f.size}`);
+    x.upload.onprogress = (e) => { veille(); avance[m.id] = Math.min(99, Math.round(((recu + e.loaded) / f.size) * 100)); dire(); };
+    x.onloadend = () => { clearTimeout(garde); ok(x.status === 200 || x.status === 201); };
+    veille(); x.send(f.slice(recu, f.size, m.type));
+  });
   async function envoyerUn(m) {
     const f = m.fichier, base_ = () => { const a = Store.accesMedia(m.cid); if (!a) throw new Error('Accès fermé'); return { ...a, id: m.id }; };
-    const debut = () => Api.appel('media.debut', { ...base_(), n: m.n, type: m.type, taille: f.size, date: m.date });
-    let r = null, essais = 0;
-    if (m.commence) { try { r = await Api.appel('media.etat', base_()); } catch (e) { if (!e.serveur) throw e; } }
+    const debut = () => Api.appel('media.debut', { ...base_(), n: m.n, type: m.type, taille: f.size, date: m.date, origine: location.origin });
+    const etat = () => Api.appel('media.etat', base_());
+    let r = null, essais = 0, rates = 0;
+    if (m.commence) { try { r = await etat(); } catch (e) { if (!e.serveur) throw e; } }
     if (!r) { r = await debut(); m.commence = true; await garder(m); }
     while (!r.fini) {
       avance[m.id] = Math.round((r.recu / f.size) * 100); dire();
-      try { r = await Api.appel('media.morceau', { ...base_(), debut: r.recu, b64: await b64(f.slice(r.recu, r.recu + MORCEAU)) }); }
-      catch (e) { if (!e.serveur || !/recommencer/.test(e.message) || ++essais > 2) throw e; r = await debut(); }
+      try {
+        /* Deux envois directs de suite sans que rien n'arrive : on passe par le serveur, plus lent mais toujours possible */
+        if (r.uri && rates < 2) {
+          const avant = r.recu, tout = await direct(r.uri, m, r.recu);
+          if (!tout) await attendre(1500);   /* Google range d'abord ce qu'il a reçu */
+          r = await etat();
+          if (!r.fini) rates = r.recu > avant ? 0 : rates + 1;
+        } else r = await Api.appel('media.morceau', { ...base_(), debut: r.recu, b64: await b64(f.slice(r.recu, r.recu + MORCEAU)) });
+      } catch (e) { if (!e.serveur || !/recommencer/.test(e.message) || ++essais > 2) throw e; r = await debut(); }
     }
     m.etat = 'envoye'; await garder(m); delete avance[m.id];
     Store.noterMedia(m.cid, { id: m.id, n: m.n, type: m.type, date: m.date, taille: f.size, ok: true }); dire();
   }
+  /* L'entraîneur télécharge droit depuis son Drive, avec un jeton gardé le temps du téléchargement */
+  const recevoir = (a, m, dit) => new Promise((ok, non) => {
+    const x = new XMLHttpRequest(); x.open('GET', `https://www.googleapis.com/drive/v3/files/${a.fichier}?alt=media`); x.setRequestHeader('Authorization', `Bearer ${a.jeton}`); x.responseType = 'blob';
+    x.onprogress = (e) => { if (dit) dit(Math.min(99, Math.round((e.loaded / m.taille) * 100))); };
+    x.onloadend = () => (x.status === 200 && x.response && x.response.size === m.taille ? ok(new Blob([x.response], { type: m.type })) : non(new Error('Téléchargement impossible')));
+    x.send();
+  });
 
   const Medias = {
     url, estVideo,
@@ -50,6 +75,12 @@
       try { l = await faire('readonly', (s) => s.index('cid').getAll(cid)); } catch (e) { if (!Api.actif) throw e; }
       if (Api.actif) { const S = Store.medias(cid), ici = new Map(l.map((m) => [m.id, m])); l = S.filter((m) => m.ok || !ici.has(m.id)).map((m) => ({ ...ici.get(m.id), ...m, cid })).concat(l.filter((m) => m.etat !== 'envoye' && !S.some((x) => x.id === m.id && x.ok))); }
       return l.filter((m) => n == null || m.n === n).sort((a, b) => a.date - b.date);
+    },
+    /* Où en est le joueur : tests arrivés chez l'entraîneur, tests encore en route, total demandé */
+    async bilan(c) {
+      const tout = Bilan.PARTIES.flatMap(([, l]) => l), l = await Medias.liste(c.id), arrive = (m) => !Api.actif || m.ok || m.etat === 'envoye';
+      const faits = tout.filter((n) => l.some((m) => m.n === n && arrive(m))).length;
+      return { faits, enRoute: tout.filter((n) => l.some((m) => m.n === n && m.etat !== 'refuse')).length - faits, total: tout.length };
     },
     /* Appelle f à chaque changement d'avancement, tant que l'élément est à l'écran */
     suivre(el, f) { const g = () => { if (el.isConnected) f(); else ecoutes.delete(g); }; ecoutes.add(g); },
@@ -75,9 +106,11 @@
     /* Rend le fichier lisible : déjà sur l'appareil, ou téléchargé morceau par morceau */
     async charger(m, dit) {
       if (m.fichier) return m;
+      const acces = Store.accesMedia(m.cid);
+      if (acces && acces.session) { try { m.fichier = await recevoir(await Api.appel('media.jeton', { ...acces, id: m.id }), m, dit); } catch (e) { /* par le serveur, morceau par morceau */ } }
       const parts = []; let d = 0, lu = 0;
-      while (d != null) { const r = await Api.appel('media.lire', { ...Store.accesMedia(m.cid), id: m.id, debut: d }), o = octets(r.b64); parts.push(o); lu += o.length; d = r.suite; if (dit) dit(Math.min(99, Math.round((lu / m.taille) * 100))); }
-      m.fichier = new Blob(parts, { type: m.type });
+      while (!m.fichier && d != null) { const r = await Api.appel('media.lire', { ...Store.accesMedia(m.cid), id: m.id, debut: d }), o = octets(r.b64); parts.push(o); lu += o.length; d = r.suite; if (dit) dit(Math.min(99, Math.round((lu / m.taille) * 100))); }
+      if (!m.fichier) m.fichier = new Blob(parts, { type: m.type });
       try { await garder({ id: m.id, cid: m.cid, n: m.n, type: m.type, nom: '', date: m.date, fichier: m.fichier, etat: 'envoye' }); } catch (e) { /* pas de place : relu en ligne la prochaine fois */ }
       return m;
     },

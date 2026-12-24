@@ -3,7 +3,7 @@
    On y entre par un lien personnel, comme les joueuses du F-18. */
 (function () {
   const { h } = U;
-  let racine, C, vue = 'seances', lundiVu = null, jourVu = null, volet = 'carnet', lundiMes = null, lecture = false;
+  let racine, C, vue = 'seances', lundiVu = null, jourVu = null, jourSem = null, sens = 0, volet = 'carnet', lundiMes = null, lecture = false;
 
   const lien = (suite) => `#/c/${C.token}${suite ? '/' + suite : ''}`;
 
@@ -47,8 +47,48 @@
   function onglets() {
     const t = [['seances', 'Séances', ''], ['suivi', 'Suivi', 'suivi'], ['formule', 'Ma formule', 'formule']];
     return h('nav', { class: 'tabs', 'aria-label': 'Menu' },
-      t.map(([k, nom, s]) => h('a', { href: lien(s), class: vue === k ? 'on' : null, 'aria-current': vue === k ? 'page' : null }, nom)));
+      t.map(([k, nom, s]) => h('a', { href: lien(s), class: vue === k ? 'on' : null, 'aria-current': vue === k ? 'page' : null }, nom, k === 'suivi' ? pastille() : null)));
   }
+
+  /* ---------- Rappel : ses vidéos de tests d'abord ----------
+     Tant que sa fiche n'est pas partagée et qu'il manque des tests : un point sur « Suivi » et sur « Analyse », et une carte en haut des séances. */
+  let tests = null;   /* { id, faits, enRoute, total } : le dernier compte connu */
+  const manque = () => (tests && tests.id === C.id && !(Store.fiche(C.id) || {}).partagee && tests.faits < tests.total ? tests : null);
+  const pastille = () => h('span', { class: 'pastille', 'data-rappel': 'point', hidden: !manque() }, h('span', { class: 'cache' }, ', vidéos de tests à envoyer'));
+  function rappel(ici) {
+    const titre = h('div', { class: 'carte-titre' }), txt = h('p', { class: 'texte' }), part = h('span', {}), nb = h('p', { class: 'petit prio-nb' });
+    const el = h('section', { class: 'carte prio', 'data-rappel': 'carte', hidden: true }, titre, txt, h('div', { class: 'barre', 'aria-hidden': 'true' }, part), nb,
+      ici ? null : h('a', { class: 'btn', href: lien('suivi/analyse') }, 'Importer mes vidéos'));
+    el.maj = () => {
+      const t = manque(); el.hidden = !t; if (!t) return;
+      const partent = t.faits + t.enRoute >= t.total;
+      titre.textContent = partent ? 'Tes vidéos sont en route.' : 'À faire en priorité : tes vidéos de tests';
+      txt.textContent = partent ? 'Tu as tout filmé. Garde l\'application ouverte jusqu\'à la fin de l\'envoi.' : `J'en ai besoin pour ${Store.programme(C.id).length ? 'adapter' : 'construire'} ton programme.${ici ? ' Fais-le en plusieurs fois si tu veux.' : ''}`;
+      nb.textContent = `${t.faits} ${t.faits > 1 ? 'tests envoyés' : 'test envoyé'} sur ${t.total}${t.enRoute && !partent ? `, ${t.enRoute} en cours d'envoi` : ''}`;
+      part.style.width = `${(t.faits / t.total) * 100}%`;
+    };
+    el.maj();
+    return el;
+  }
+  async function compterTests() {
+    const c = C, t = await Medias.bilan(c).catch(() => null);
+    if (!t || C !== c) return;
+    tests = { id: c.id, ...t };
+    racine.querySelectorAll('[data-rappel]').forEach((x) => { if (x.maj) x.maj(); else x.hidden = !manque(); });
+  }
+
+  /* Balayage du doigt : vers la gauche, on avance ; vers la droite, on recule. Les bords de l'écran restent au geste « retour » de l'iPhone. */
+  function balayer(el, faire) {
+    let d = null;
+    el.addEventListener('touchstart', (e) => { const t = e.touches[0]; d = e.touches.length === 1 && t.clientX > 24 && t.clientX < window.innerWidth - 24 ? { x: t.clientX, y: t.clientY, t: Date.now() } : null; }, { passive: true });
+    el.addEventListener('touchcancel', () => { d = null; });
+    el.addEventListener('touchend', (e) => {
+      if (!d || e.touches.length) return;
+      const t = e.changedTouches[0], x = t.clientX - d.x, y = t.clientY - d.y, ok = Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.5 && Date.now() - d.t < 800;
+      d = null; if (ok) faire(x < 0 ? 1 : -1);
+    });
+  }
+  const bout = (n, debut, fin) => U.toast(n < 0 ? `Ton suivi commence le ${U.fmtLong(debut)}.` : `Ton suivi se termine le ${U.fmtLong(fin)}.`);
   function cadre(titre, contenu) {
     U.clear(racine).append(h('div', { class: 'cl' },
       h('header', { class: 'cl-tete' },
@@ -56,23 +96,29 @@
         h('div', { class: 'cl-noms' }, h('div', { class: 'cl-bonjour' }, `Bonjour ${C.prenom}`), h('h1', { class: 'cl-titre' }, titre)),
         onglets()),
       h('main', { class: 'cl-corps' }, contenu)));
+    const corps = racine.querySelector('.cl-corps');
+    if (sens && corps.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) corps.animate([{ transform: `translateX(${sens * 28}px)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 170, easing: 'ease-out' });
+    sens = 0;
+    Medias.suivre(corps, compterTests); compterTests();
+    return corps;
   }
 
   /* ---------- Séances de la semaine ---------- */
   function vueSeances() {
     const auj = U.today();
     const prog = Store.programme(C.id);
-    if (!prog.length) return cadre('Tes séances', [installer(), bloque(), h('p', { class: 'texte doux' }, 'Ton programme arrive bientôt.')]);
+    if (!prog.length) return cadre('Tes séances', [installer(), bloque(), rappel(), h('p', { class: 'texte doux' }, 'Ton programme arrive bientôt.')]);
     if (!lundiVu) lundiVu = U.weekStart(auj);
-    const premier = U.weekStart(prog[0].date), dernier = U.weekStart(prog[prog.length - 1].date);
+    const premier = U.weekStart(prog[0].date), fin = [Store.finSuivi(C), U.addDays(U.weekStart(prog[prog.length - 1].date), 6)].sort()[1], dernier = U.weekStart(fin);
     if (lundiVu < premier) lundiVu = premier;
     if (lundiVu > dernier) lundiVu = dernier;
     const finSem = U.addDays(lundiVu, 7);
     const semaine = prog.filter((s) => s.date >= lundiVu && s.date < finSem);
-    const changer = (n) => { lundiVu = U.addDays(lundiVu, 7 * n); vueSeances(); };
+    const changer = (n) => { const l = U.addDays(lundiVu, 7 * n); if (l < premier || l > dernier) return bout(n, premier, fin); lundiVu = l; jourSem = null; sens = n; vueSeances(); };
+    if (jourSem && (jourSem < lundiVu || jourSem >= finSem)) jourSem = null;
     /* La petite flèche sous les jours ouvre le mois entier, et le referme sur la semaine du jour choisi */
     const fleche = (ouvert, faire) => h('button', { type: 'button', class: 'mois-btn' + (ouvert ? ' ouvert' : ''), id: 'mois-btn', 'aria-expanded': String(ouvert), 'aria-label': ouvert ? 'Revenir à la semaine' : 'Voir le mois entier', onclick: () => { faire(); vueSeances(); document.getElementById('mois-btn').focus({ preventScroll: true }); } }, h('span', { 'aria-hidden': 'true' }));
-    if (jourVu) return vueMois(prog, premier, U.addDays(dernier, 6), auj, fleche);
+    if (jourVu) return vueMois(prog, premier, fin, auj, fleche);
 
     const nav = h('div', { class: 'sem-nav' },
       h('button', { class: 'btn-ico', 'aria-label': 'Semaine précédente', disabled: lundiVu <= premier, onclick: () => changer(-1) }, '‹'),
@@ -84,16 +130,19 @@
     const jours = h('div', { class: 'jours' }, Array.from({ length: 7 }, (_, i) => {
       const d = U.addDays(lundiVu, i), du = semaine.filter((s) => s.date === d);
       const faite = du.length && du.every((s) => (Store.log(C.id, s.id) || {}).fini);
-      return h('div', { class: 'jour' + (d === auj ? ' auj' : '') + (du.length ? ' a-seance' : '') + (faite ? ' faite' : '') },
+      return h('button', { type: 'button', class: 'jour js' + (d === auj ? ' auj' : '') + (du.length ? ' a-seance' : '') + (faite ? ' faite' : '') + (d === jourSem ? ' vu' : ''), 'aria-pressed': String(d === jourSem), 'data-j': d,
+        'aria-label': `${U.fmtLong(d)}${du.length ? `, ${du.map((s) => s.nom).join(' et ')}${faite ? ', faite' : ''}` : ', pas de séance'}`, onclick: () => { jourSem = jourSem === d ? null : d; vueSeances(); const b = document.querySelector(`[data-j="${d}"]`); if (b) b.focus({ preventScroll: true }); } },
         h('span', { class: 'jour-l' }, U.JOURS[U.parse(d).getDay()].slice(0, 1).toUpperCase()),
         h('span', { class: 'jour-n' }, U.parse(d).getDate()),
         h('span', { class: 'jour-pt', 'aria-hidden': 'true' }));
     }));
 
-    const liste = semaine.length ? semaine.map(carteSeance) : h('p', { class: 'texte doux' }, 'Pas de séance prévue cette semaine.');
+    /* Un jour touché : seulement sa séance. Le toucher encore, ou le lien, rend toute la semaine. */
+    const duJour = semaine.filter((s) => s.date === jourSem);
+    const liste = jourSem ? [duJour.length ? duJour.map(carteSeance) : h('p', { class: 'texte doux' }, `Pas de séance le ${U.fmtLong(jourSem)}.`), h('button', { type: 'button', class: 'lien-btn', onclick: () => { jourSem = null; vueSeances(); } }, 'Voir toute la semaine')] : semaine.length ? semaine.map(carteSeance) : h('p', { class: 'texte doux' }, 'Pas de séance prévue cette semaine.');
 
-    const ouvrir = () => { const x = auj >= lundiVu && auj < finSem ? auj : (semaine[0] || { date: lundiVu }).date; jourVu = x; };
-    cadre('Tes séances', [installer(), bloque(), nav, jours, fleche(false, ouvrir), h('div', { class: 'liste' }, liste)]);
+    const ouvrir = () => { const x = jourSem || (auj >= lundiVu && auj < finSem ? auj : (semaine[0] || { date: lundiVu }).date); jourVu = x; };
+    balayer(cadre('Tes séances', [installer(), bloque(), rappel(), nav, jours, fleche(false, ouvrir), h('div', { class: 'liste', 'aria-live': 'polite' }, liste)]), changer);
   }
 
   /* Le mois entier : les jours avec une séance sont marqués ; toucher un jour affiche sa séance en dessous */
@@ -102,7 +151,7 @@
     const suivant = moisDe(1), dern = U.addDays(suivant, -1), duJour = (d) => prog.filter((s) => s.date === d);
     const choisir = (d) => { jourVu = d; vueSeances(); };
     /* En changeant de mois : aujourd'hui s'il y est, sinon la première séance du mois, sinon son premier jour */
-    const aller = (n) => { const a = moisDe(n), s = prog.find((x) => x.date >= a && x.date.slice(0, 7) === a.slice(0, 7)); choisir(auj.slice(0, 7) === a.slice(0, 7) ? auj : s ? s.date : a); };
+    const aller = (n) => { const a = moisDe(n); if (n < 0 ? d1 <= debut : a > fin) return bout(n, debut, fin); sens = n; const s = prog.find((x) => x.date >= a && x.date.slice(0, 7) === a.slice(0, 7)); choisir(auj.slice(0, 7) === a.slice(0, 7) ? auj : s ? s.date : a); };
     const nom = U.MOIS[U.parse(d1).getMonth()];
     const nav = h('div', { class: 'sem-nav' },
       h('button', { class: 'btn-ico', 'aria-label': 'Mois précédent', disabled: d1 <= debut, onclick: () => aller(-1) }, '‹'),
@@ -118,9 +167,9 @@
     }
     const lettres = h('div', { class: 'mois-l', 'aria-hidden': 'true' }, ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => h('span', {}, l)));
     const du = duJour(jourVu);
-    cadre('Tes séances', [installer(), bloque(), nav, lettres, h('div', { class: 'jours mois' }, cases),
-      fleche(true, () => { lundiVu = U.weekStart(jourVu); jourVu = null; }),
-      h('div', { class: 'liste', 'aria-live': 'polite' }, du.length ? du.map(carteSeance) : h('p', { class: 'texte doux' }, `Pas de séance le ${U.fmtLong(jourVu)}.`))]);
+    balayer(cadre('Tes séances', [installer(), bloque(), rappel(), nav, lettres, h('div', { class: 'jours mois' }, cases),
+      fleche(true, () => { lundiVu = U.weekStart(jourVu); jourVu = null; jourSem = null; }),
+      h('div', { class: 'liste', 'aria-live': 'polite' }, du.length ? du.map(carteSeance) : h('p', { class: 'texte doux' }, `Pas de séance le ${U.fmtLong(jourVu)}.`))]), aller);
   }
 
   const enPanne = (s) => Store.impayes(C).length && !(Store.log(C.id, s.id) || {}).fini;
@@ -171,7 +220,7 @@
       h('div', { class: 'sc-date' }, h('span', {}, U.JOURS[d.getDay()].slice(0, 3) + '.'), h('strong', {}, d.getDate())),
       h('div', { class: 'sc-corps' },
         h('div', { class: 'sc-nom' }, s.nom),
-        h('div', { class: 'sc-info' }, `${L && L.fini && L.rpe != null ? `RPE ${L.rpe} · ` : ''}${nb} exercices · ${s.blocs.map((b) => b.nom).join(', ')}`)),
+        h('div', { class: 'sc-info' }, `${L && L.fini && L.rpe != null ? `RPE ${L.rpe} · ` : ''}${nb} ${nb > 1 ? 'exercices' : 'exercice'} · ${s.blocs.map((b) => b.nom).join(', ')}`)),
       h('span', { class: 'etat ' + etat[0] }, etat[1]));
   }
 
@@ -182,7 +231,7 @@
     cadre('Ton suivi', [
       partagee ? h('div', { class: 'fi-dl' }, Fiche.bouton(C, 'Télécharger ma fiche (PDF)')) : null,
       h('nav', { class: 'volets', 'aria-label': 'Suivi' }, VOLETS.map(([k, nom]) =>
-        h('a', { href: lien('suivi/' + k), class: volet === k ? 'on' : null, 'aria-current': volet === k ? 'page' : null }, nom))),
+        h('a', { href: lien('suivi/' + k), class: volet === k ? 'on' : null, 'aria-current': volet === k ? 'page' : null }, nom, k === 'analyse' ? pastille() : null))),
       volet === 'anthropometrie' ? voletAnthropo() : volet === 'forme' ? voletForme() : volet === 'analyse' ? voletAnalyse(partagee) : voletCarnet()]);
   }
   /* Sa fiche, une fois partagée par l'entraîneur, et l'import de ses photos et vidéos de tests */
@@ -190,7 +239,9 @@
     const consignes = h('p', { class: 'texte doux' }, 'Pose ton téléphone, ne le tiens pas à la main. Un test filmé du mauvais angle est un test que je ne peux pas mesurer. Note aussi ce que tu ressens en fin de mouvement : un étirement (ça tire dans le muscle) ou un pincement (ça bloque ou ça pince dans l\'articulation). Rien de spécial : laisse vide.');
     const relances = h('p', { class: 'texte doux' }, 'Fais-le en plusieurs fois si tu veux : ce qui est importé reste. À froid, en dehors d\'un entraînement, et sans forcer sur une douleur.');
     if (partagee) return [Fiche.vue(C), h('details', { class: 'fi-det plein' }, h('summary', {}, 'Mon profil, mes photos, vidéos et longueurs'), profil(), relances, consignes, Medias.tests(C), Medias.corps(C))];
-    return [h('p', { class: 'texte' }, 'Ta fiche arrive après notre appel d\'analyse. D\'ici là, vérifie ton profil, entre tes longueurs et importe tes photos ou tes vidéos de tests.'), profil(), Medias.corps(C), relances, consignes, Medias.tests(C)];
+    /* Les tests d'abord : c'est ce qui bloque la suite */
+    return [rappel(true), consignes, h('p', { class: 'texte doux' }, 'À froid, en dehors d\'un entraînement, et sans forcer sur une douleur.'), Medias.tests(C).slice(1),
+      h('p', { class: 'texte an-suite' }, 'Vérifie aussi ton profil et entre tes longueurs. Ta fiche arrive après notre appel d\'analyse.'), profil(), Medias.corps(C)];
   }
   /* Son profil : rempli par le questionnaire de demande quand il y en a eu un, corrigé ici, recopié tout seul dans la fiche */
   function profil() {
@@ -724,7 +775,7 @@
   window.Client = {
     mount(el, client, reste) {
       racine = el; lecture = false;
-      if (!C || C.id !== client.id) { lundiVu = null; jourVu = null; lundiMes = null; }
+      if (!C || C.id !== client.id) { lundiVu = null; jourVu = null; jourSem = null; lundiMes = null; }
       C = client;
       document.title = 'Matthieu Janura Coaching';
       if (!Store.releve(C.id).accord && !Store.sessionCoach()) return accord();

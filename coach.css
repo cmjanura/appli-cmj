@@ -367,3 +367,5 @@ a.ligne-p { text-decoration: none; color: var(--texte); }
 .co-pied { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--bord); }
 .co-pied p { margin: 0; }
 @media (min-width: 801px) and (max-width: 1080px) { .an-l.force { grid-template-columns: repeat(3, minmax(0, 1fr)); } .an-l.force > .an-n, .an-l.force > .an-q, .an-l.force > .vd { grid-column: 1 / 4; } }
+.co-place { margin: 0 0 14px; }
+.co-place.plein { color: var(--rouge); font-weight: 600; }
