@@ -124,7 +124,8 @@ select.input { font-family: inherit; appearance: none; -webkit-appearance: none;
 .ee-tete { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
 .ee-nom { min-width: 0; border: 0; background: none; padding: 0; text-align: left; font-weight: 600; font-size: 16px; color: var(--navy); }
 .ee-nom:hover { color: var(--bleu); text-decoration: underline; text-underline-offset: 3px; }
-.ee-g { display: grid; grid-template-columns: 70px minmax(110px, 1.2fr) minmax(130px, 1.2fr) 70px minmax(84px, .8fr) minmax(90px, .9fr) minmax(80px, .8fr); gap: 10px; margin-bottom: 10px; }
+.ee-g { display: grid; grid-template-columns: 70px minmax(110px, 1.2fr) minmax(130px, 1.2fr) 70px minmax(84px, .8fr) minmax(80px, .8fr) minmax(104px, .9fr); gap: 10px; margin-bottom: 10px; }
+.ee-g.six { grid-template-columns: 70px minmax(110px, 1.2fr) minmax(130px, 1.2fr) 70px minmax(84px, .8fr) minmax(90px, .9fr); }
 .ee-der { margin: 10px 0 0; font-size: 13px; color: var(--doux); }
 .ee-der strong { color: var(--bleu); font-weight: 600; }
 .res { padding: 12px 0; border-top: 1px solid var(--bord); }
@@ -296,6 +297,8 @@ a.fin-l:hover strong, a.ligne-p:hover { color: var(--bleu); }
 a.ligne-p { text-decoration: none; color: var(--texte); }
 
 @media (min-width: 900px) { .co .deux { grid-template-columns: 1fr 1fr; } }
+/* Les sept réglages d'un exercice ne tiennent sur une ligne qu'à partir de 1 040 px */
+@media (min-width: 900px) and (max-width: 1040px) { .ee-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } .ee-g.six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 899px) {
   .co { display: block; }
   .co-menu { position: fixed; inset: auto 0 0 0; height: auto; padding: 6px 6px calc(6px + var(--bas)); border: 0; border-top: 1px solid var(--bord); z-index: 20; }
@@ -320,7 +323,7 @@ a.ligne-p { text-decoration: none; color: var(--texte); }
   .cal-j > .lec { grid-column: 2; padding-bottom: 10px; }
   .cal-tete { flex-wrap: wrap; }
   .se-infos { grid-template-columns: 1fr; }
-  .ee-g { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ee-g, .ee-g.six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ee-tete, .eb-tete { flex-wrap: wrap; }
   .ee-nom { flex: 1; }
   .eb-tete .input { flex: 1; width: auto; min-width: 0; max-width: none; }

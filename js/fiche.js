@@ -107,13 +107,12 @@
   const morpho = (c) => Store.mesuresDe(c).map((m) => { const s = Store.serieMesure(c.id, m.id); return s.length ? { m, debut: s[0], fin: s[s.length - 1], delta: Math.round((s[s.length - 1].v - s[0].v) * 10) / 10 } : null; }).filter(Boolean);
   const deltaTxt = (x) => (x.debut.date === x.fin.date ? `le ${U.fmtDM(x.fin.date)}` : x.delta ? `${x.delta > 0 ? '+' : '−'}${U.num(Math.abs(x.delta))} ${x.m.unite} depuis le ${U.fmtDM(x.debut.date)}` : `stable depuis le ${U.fmtDM(x.debut.date)}`);
 
-  /* ---------- Schéma du corps : demi-silhouette en miroir, de face et de dos (même tracé que le gabarit) ---------- */
-  const DEMI = 'M100,10 C116,10 126,22 126,38 C126,52 119,61 111,64 L111,73 C120,79 134,79 146,84 C155,88 159,99 159,113 L163,170 C164,195 167,215 167,236 C169,248 169,262 163,268 C157,273 152,263 152,250 L150,239 C148,216 146,196 145,176 L137,118 C134,140 127,165 127,190 C127,208 134,221 134,240 C136,270 134,300 129,322 C126,346 124,376 121,402 C123,412 129,420 127,428 L106,430 C106,420 108,410 108,400 C108,371 110,346 110,325 C110,300 106,271 102,252 L100,250';
+  /* ---------- Schéma du corps, de face et de dos (dessin : js/corps.js) ---------- */
   const ZONES = {
-    'Tête (commotion)': { v: 'face', x: 100, y: 36, r: 22, c: true }, 'Cou': { v: 'dos', x: 100, y: 70, r: 12, c: true }, 'Épaule': { v: 'face', x: 146, y: 97, r: 14 },
-    'Coude, poignet ou main': { v: 'face', x: 156, y: 200, r: 17 }, 'Haut du dos': { v: 'dos', x: 117, y: 135, r: 15, cr: 20 }, 'Bas du dos': { v: 'dos', x: 112, y: 200, r: 14, cr: 18 },
-    'Hanche ou aine': { v: 'face', x: 121, y: 242, r: 14 }, 'Cuisse avant': { v: 'face', x: 120, y: 285, r: 15 }, 'Ischios': { v: 'dos', x: 120, y: 288, r: 15 }, 'Genou': { v: 'face', x: 119, y: 322, r: 13 },
-    'Mollet ou tendon d\'Achille': { v: 'dos', x: 116, y: 372, r: 13 }, 'Cheville ou pied': { v: 'face', x: 115, y: 410, r: 13 },
+    'Tête (commotion)': { v: 'face', x: 100, y: 38, r: 22, c: true }, 'Cou': { v: 'dos', x: 100, y: 73, r: 12, c: true }, 'Épaule': { v: 'face', x: 148, y: 104, r: 14 },
+    'Coude, poignet ou main': { v: 'face', x: 159, y: 205, r: 17 }, 'Haut du dos': { v: 'dos', x: 118, y: 130, r: 15, cr: 20 }, 'Bas du dos': { v: 'dos', x: 112, y: 202, r: 14, cr: 18 },
+    'Hanche ou aine': { v: 'face', x: 126, y: 222, r: 14 }, 'Cuisse avant': { v: 'face', x: 124, y: 280, r: 15 }, 'Ischios': { v: 'dos', x: 121, y: 288, r: 15 }, 'Genou': { v: 'face', x: 122, y: 335, r: 13 },
+    'Mollet ou tendon d\'Achille': { v: 'dos', x: 122, y: 372, r: 13 }, 'Cheville ou pied': { v: 'face', x: 121, y: 424, r: 13 },
   };
   const DEC = { face: 10, dos: 230 };
   function marques(blessures) {
@@ -130,11 +129,10 @@
     return out;
   }
   function corps(blessures) {
-    const vue = (v, nom, a, b) => `<g transform="translate(${DEC[v]},0)"><path d="${DEMI} Z" fill="#E6EDFC"/><path d="${DEMI} Z" fill="#E6EDFC" transform="translate(200,0) scale(-1,1)"/>
-      <path d="${DEMI}" class="co-tr"/><path d="${DEMI}" class="co-tr" transform="translate(200,0) scale(-1,1)"/>${v === 'dos' ? '<path d="M100,80 L100,232" class="co-tr" stroke-dasharray="3 3"/>' : ''}
-      <text x="100" y="462" class="co-nom">${nom}</text><text x="40" y="444" class="co-cote">${a}</text><text x="160" y="444" class="co-cote">${b}</text></g>`;
+    const vue = (v, nom, a, b) => `<g transform="translate(${DEC[v]},0)">${Corps.svg(v).outerHTML}
+      <text x="100" y="475" class="co-nom">${nom}</text><text x="66" y="457" class="co-cote">${a}</text><text x="134" y="457" class="co-cote">${b}</text></g>`;
     const m = marques(blessures).map((k) => `<circle cx="${k.x}" cy="${k.y}" r="${k.r}" fill="none" stroke="${k.col}" stroke-width="3"/><circle cx="${k.x + k.r * 0.78}" cy="${k.y - k.r * 0.78}" r="9" fill="${k.col}"/><text x="${k.x + k.r * 0.78}" y="${k.y - k.r * 0.78 + 4}" class="co-num">${k.n}</text>`).join('');
-    return h('div', { class: 'fi-corps', html: `<svg viewBox="0 0 440 470" role="img" aria-label="Schéma du corps, de face et de dos, avec tes blessures">${vue('face', 'De face', 'droite', 'gauche')}${vue('dos', 'De dos', 'gauche', 'droite')}${m}</svg>` });
+    return h('div', { class: 'fi-corps', html: `<svg viewBox="0 0 440 480" role="img" aria-label="Schéma du corps, de face et de dos, avec tes blessures">${vue('face', 'De face', 'droite', 'gauche')}${vue('dos', 'De dos', 'gauche', 'droite')}${m}</svg>` });
   }
 
   /* ---------- Dans l'appli ---------- */
@@ -287,15 +285,12 @@
       let lx = 196;
       ETATS.slice().reverse().forEach((e) => { const w = large(e, { t: 8 }); ecrire(e, lx, Y + 1, { t: 8, col: G, al: 'd' }); rond(lx - w - 2.6, Y + 3, 1.3, COUL[e]); lx -= w + 7.6; });
       if (!sec) {
-        const s = (66 / 440) * K, half = new Path2D(DEMI), plein = new Path2D(`${DEMI} Z`);
+        const s = (66 / 440) * K;
         ['face', 'dos'].forEach((v) => {
-          for (const miroir of [false, true]) {
-            x.save(); x.translate(14 * K + DEC[v] * s, T * K); if (miroir) x.transform(-s, 0, 0, s, 200 * s, 0); else x.scale(s, s);
-            x.fillStyle = '#E6EDFC'; x.fill(plein); x.strokeStyle = '#8FA3D6'; x.lineWidth = 1.6; x.lineJoin = 'round'; x.stroke(half); x.restore();
-          }
+          x.save(); x.translate(14 * K + DEC[v] * s, T * K); x.scale(s, s); Corps.peindre(x, v); x.restore();
           const X = 14 + (DEC[v] + 100) * 0.15;
-          ecrire(v === 'face' ? 'DE FACE' : 'DE DOS', X, T + 66.6, { t: 7.4, c: true, al: 'm' });
-          ecrire(v === 'face' ? 'droite' : 'gauche', X - 9.4, T + 64, { t: 6.4, col: G, al: 'm' }); ecrire(v === 'face' ? 'gauche' : 'droite', X + 9.4, T + 64, { t: 6.4, col: G, al: 'm' });
+          ecrire(v === 'face' ? 'DE FACE' : 'DE DOS', X, T + 69.4, { t: 7.4, c: true, al: 'm' });
+          ecrire(v === 'face' ? 'droite' : 'gauche', X - 6, T + 66.8, { t: 6.4, col: G, al: 'm' }); ecrire(v === 'face' ? 'gauche' : 'droite', X + 6, T + 66.8, { t: 6.4, col: G, al: 'm' });
         });
         marques(f.blessures).forEach((m) => {
           x.beginPath(); x.arc(14 * K + m.x * s, T * K + m.y * s, m.r * s, 0, 7); x.strokeStyle = m.col; x.lineWidth = 3 * s; x.stroke();
@@ -312,7 +307,7 @@
       f.blessures.forEach((e, i) => item(i + 1, COUL[e.etat] || G, zoneTxt(e), detailB(e), e.etat));
       if (f.autres) item(null, null, 'Autres', f.autres);
       if (!f.blessures.length && !f.autres) ecrire('Aucune blessure de plus de 2 semaines à signaler.', 86, T + 3, { col: G, t: 9.6 });
-      return Math.max(b, T + 70.4);
+      return Math.max(b, T + 72.6);
     });
 
     /* Verso */
@@ -402,5 +397,5 @@
   }
   const bouton = (c, texte, cls = 'btn ghost') => { const b = h('button', { type: 'button', class: cls, onclick: () => telecharger(c, b) }, texte); return b; };
 
-  window.Fiche = { DEMI, VERDICTS, ETATS, COUL, GROUPES, LIGNES, MVTS, ZONES: Object.keys(ZONES).concat('Autre'), vide, depuis, separer, obsDe, douleurTxt, maxEstime, ratio, vue, resume, corps, pdf, pagesDe, bouton, rempli, ranger, nomRef, famille, valeur };
+  window.Fiche = { VERDICTS, ETATS, COUL, GROUPES, LIGNES, MVTS, ZONES: Object.keys(ZONES).concat('Autre'), vide, depuis, separer, obsDe, douleurTxt, maxEstime, ratio, vue, resume, corps, pdf, pagesDe, bouton, rempli, ranger, nomRef, famille, valeur };
 })();

@@ -3,7 +3,7 @@
    On y entre par un lien personnel, comme les joueuses du F-18. */
 (function () {
   const { h } = U;
-  let racine, C, vue = 'seances', lundiVu = null, volet = 'carnet', lundiMes = null, lecture = false;
+  let racine, C, vue = 'seances', lundiVu = null, jourVu = null, volet = 'carnet', lundiMes = null, lecture = false;
 
   const lien = (suite) => `#/c/${C.token}${suite ? '/' + suite : ''}`;
 
@@ -70,6 +70,9 @@
     const finSem = U.addDays(lundiVu, 7);
     const semaine = prog.filter((s) => s.date >= lundiVu && s.date < finSem);
     const changer = (n) => { lundiVu = U.addDays(lundiVu, 7 * n); vueSeances(); };
+    /* La petite flèche sous les jours ouvre le mois entier, et le referme sur la semaine du jour choisi */
+    const fleche = (ouvert, faire) => h('button', { type: 'button', class: 'mois-btn' + (ouvert ? ' ouvert' : ''), id: 'mois-btn', 'aria-expanded': String(ouvert), 'aria-label': ouvert ? 'Revenir à la semaine' : 'Voir le mois entier', onclick: () => { faire(); vueSeances(); document.getElementById('mois-btn').focus({ preventScroll: true }); } }, h('span', { 'aria-hidden': 'true' }));
+    if (jourVu) return vueMois(prog, premier, U.addDays(dernier, 6), auj, fleche);
 
     const nav = h('div', { class: 'sem-nav' },
       h('button', { class: 'btn-ico', 'aria-label': 'Semaine précédente', disabled: lundiVu <= premier, onclick: () => changer(-1) }, '‹'),
@@ -89,7 +92,35 @@
 
     const liste = semaine.length ? semaine.map(carteSeance) : h('p', { class: 'texte doux' }, 'Pas de séance prévue cette semaine.');
 
-    cadre('Tes séances', [installer(), bloque(), nav, jours, h('div', { class: 'liste' }, liste)]);
+    const ouvrir = () => { const x = auj >= lundiVu && auj < finSem ? auj : (semaine[0] || { date: lundiVu }).date; jourVu = x; };
+    cadre('Tes séances', [installer(), bloque(), nav, jours, fleche(false, ouvrir), h('div', { class: 'liste' }, liste)]);
+  }
+
+  /* Le mois entier : les jours avec une séance sont marqués ; toucher un jour affiche sa séance en dessous */
+  function vueMois(prog, debut, fin, auj, fleche) {
+    const mois = jourVu.slice(0, 7), d1 = `${mois}-01`, moisDe = (n) => { const d = U.parse(d1); return U.iso(new Date(d.getFullYear(), d.getMonth() + n, 1)); };
+    const suivant = moisDe(1), dern = U.addDays(suivant, -1), duJour = (d) => prog.filter((s) => s.date === d);
+    const choisir = (d) => { jourVu = d; vueSeances(); };
+    /* En changeant de mois : aujourd'hui s'il y est, sinon la première séance du mois, sinon son premier jour */
+    const aller = (n) => { const a = moisDe(n), s = prog.find((x) => x.date >= a && x.date.slice(0, 7) === a.slice(0, 7)); choisir(auj.slice(0, 7) === a.slice(0, 7) ? auj : s ? s.date : a); };
+    const nom = U.MOIS[U.parse(d1).getMonth()];
+    const nav = h('div', { class: 'sem-nav' },
+      h('button', { class: 'btn-ico', 'aria-label': 'Mois précédent', disabled: d1 <= debut, onclick: () => aller(-1) }, '‹'),
+      h('div', { class: 'sem-titre' }, h('div', { class: 'sem-num' }, `${nom[0].toUpperCase()}${nom.slice(1)} ${mois.slice(0, 4)}`)),
+      h('button', { class: 'btn-ico', 'aria-label': 'Mois suivant', disabled: suivant > fin, onclick: () => aller(1) }, '›'));
+    const cases = [];
+    for (let d = U.weekStart(d1); d <= dern; d = U.addDays(d, 1)) {
+      if (d < d1) { cases.push(h('span', {})); continue; }
+      const du = duJour(d), faite = du.length && du.every((s) => (Store.log(C.id, s.id) || {}).fini);
+      cases.push(h('button', { type: 'button', class: 'jour mj' + (d === auj ? ' auj' : '') + (du.length ? ' a-seance' : '') + (faite ? ' faite' : '') + (d === jourVu ? ' vu' : ''), 'aria-pressed': String(d === jourVu), 'data-j': d,
+        'aria-label': `${U.fmtLong(d)}${du.length ? `, ${du.map((s) => s.nom).join(' et ')}${faite ? ', faite' : ''}` : ', pas de séance'}`, onclick: () => { choisir(d); const b = document.querySelector(`[data-j="${d}"]`); if (b) b.focus({ preventScroll: true }); } },
+        h('span', { class: 'jour-n' }, U.parse(d).getDate()), h('span', { class: 'jour-pt', 'aria-hidden': 'true' })));
+    }
+    const lettres = h('div', { class: 'mois-l', 'aria-hidden': 'true' }, ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l) => h('span', {}, l)));
+    const du = duJour(jourVu);
+    cadre('Tes séances', [installer(), bloque(), nav, lettres, h('div', { class: 'jours mois' }, cases),
+      fleche(true, () => { lundiVu = U.weekStart(jourVu); jourVu = null; }),
+      h('div', { class: 'liste', 'aria-live': 'polite' }, du.length ? du.map(carteSeance) : h('p', { class: 'texte doux' }, `Pas de séance le ${U.fmtLong(jourVu)}.`))]);
   }
 
   const enPanne = (s) => Store.impayes(C).length && !(Store.log(C.id, s.id) || {}).fini;
@@ -462,6 +493,8 @@
       if (manque) { manque.el.scrollIntoView({ block: 'center' }); U.toast(`Il manque : ${manque.it.q.toLowerCase()}.`); return; }
       if (mal == null) { blocMal.scrollIntoView({ block: 'center' }); U.toast('As-tu une douleur ?'); return; }
       if (mal && !zones.length) { ou.scrollIntoView({ block: 'center' }); U.toast('Touche l\'endroit où tu as mal.'); return; }
+      const sansNote = mal && zones.find((z) => !z.n);
+      if (sansNote) { ou.scrollIntoView({ block: 'end' }); U.toast(`Note ta douleur : ${Douleur.texte([sansNote]).toLowerCase()}.`); return; }
       LOG.forme = { ...f, date: f.date || U.today(), douleur: mal ? Douleur.texte(zones) : null, zones: mal ? zones : [] };
       if (!modif) LOG.debut = Date.now();
       sauver();
@@ -498,7 +531,7 @@
     const L = LOG.exos[cle] || (LOG.exos[cle] = { sets: [] });
     while (L.sets.length < p.series) L.sets.push({ charge: null, temps: null, km: null, m: null, reps: null, rer: null, fait: false });
 
-    const chips = [`${p.series} × ${p.reps}`, p.cible ? `Cible ${p.cible}` : null, p.rer != null ? `RER ${p.rer}` : null, p.tempo ? `Tempo ${p.tempo}` : null, p.repos ? `Repos ${U.reposTxt(p.repos)}` : null].filter(Boolean);
+    const chips = [`${p.series} × ${p.reps}`, Store.cibleTxt(p), p.rer != null ? `RER ${p.rer}` : null, p.tempo ? `Tempo ${p.tempo}` : null, p.repos ? `Repos ${U.reposTxt(p.repos)}` : null].filter(Boolean);
     const gabarit = ['2.2rem', cols.kg ? 'minmax(0,1.3fr)' : null, cols.temps ? 'minmax(0,1.6fr)' : null, cols.dist ? 'minmax(0,1.6fr)' : null, cols.reps ? 'minmax(0,1fr)' : null, cols.rer ? 'minmax(0,1fr)' : null, aucune ? '1fr' : null, '2.9rem'].filter(Boolean).join(' ');
 
     const champsKg = [];
@@ -691,7 +724,7 @@
   window.Client = {
     mount(el, client, reste) {
       racine = el; lecture = false;
-      if (!C || C.id !== client.id) { lundiVu = null; lundiMes = null; }
+      if (!C || C.id !== client.id) { lundiVu = null; jourVu = null; lundiMes = null; }
       C = client;
       document.title = 'Matthieu Janura Coaching';
       if (!Store.releve(C.id).accord && !Store.sessionCoach()) return accord();

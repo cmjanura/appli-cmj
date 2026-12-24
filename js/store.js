@@ -306,6 +306,8 @@
     },
     supprimerSeance(cid, sid) { D.programmes[cid] = (D.programmes[cid] || []).filter((s) => s.id !== sid); if (D.logs[cid]) delete D.logs[cid][sid]; Store.reprendre(Store.client(cid)); Store.save(); },
     /* Copie en brouillon, sans les résultats */
+    /* Le chrono à tenir en course ; une ancienne valeur posée sur un autre exercice garde le nom « Cible » */
+    cibleTxt: (p) => (p.cible ? `${(Store.exo(p.exo) || {}).course ? 'Chrono cible' : 'Cible'} ${p.cible}` : null),
     copierSeance(cid, sid, cible, date) {
       const s = JSON.parse(JSON.stringify(Store.seance(cid, sid))); delete s.repris;
       return Store.sauverSeance(cible, { ...s, id: 's' + U.uid(), date, brouillon: true });

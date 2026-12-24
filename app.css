@@ -187,6 +187,18 @@ textarea.input { resize: vertical; min-height: 96px; }
 .jour.a-seance .jour-pt { background: var(--bleu); }
 .jour.faite .jour-pt { background: var(--bleu); box-shadow: 0 0 0 2px var(--lav); }
 .jour.auj { background: #fff; border: 1px solid var(--bleu); }
+/* Le mois entier, ouvert par la petite flèche sous les jours */
+.mois-l { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 12px; color: var(--doux); margin-bottom: 4px; }
+.jours.mois { gap: 4px; }
+.mj { min-height: 46px; justify-content: center; border: 1px solid transparent; background: none; font: inherit; cursor: pointer; }
+.mj:not(.a-seance) .jour-n { font-weight: 400; color: var(--doux); }
+.mj:hover { border-color: #CFD9EE; }
+.mj.vu { background: var(--bleu); border-color: var(--bleu); }
+.mj.vu .jour-n { color: #fff; font-weight: 600; }
+.mj.vu.a-seance .jour-pt, .mj.vu.faite .jour-pt { background: #fff; box-shadow: none; }
+.mois-btn { display: flex; align-items: center; justify-content: center; width: 64px; height: 44px; margin: -14px auto 8px; padding: 0; border: 0; background: none; cursor: pointer; }
+.mois-btn span { width: 11px; height: 11px; border: solid var(--bleu); border-width: 0 2.4px 2.4px 0; border-radius: 1px; transform: translateY(-3px) rotate(45deg); }
+.mois-btn.ouvert span { transform: translateY(3px) rotate(-135deg); }
 .liste { display: flex; flex-direction: column; gap: 10px; }
 .sc { display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; transition: border-color .15s; }
 .sc:hover { border-color: var(--bleu); }
@@ -505,11 +517,15 @@ button.ress-l:hover .ress-nom { color: var(--bleu); }
 .dl { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
 .dl-svg { width: 100%; max-width: 380px; height: auto; touch-action: manipulation; cursor: pointer; }
 .dl-dit { margin: 0; align-self: stretch; color: var(--doux); font-size: 14px; }
-.dl-dit.plein { color: var(--navy); font-weight: 600; }
+.dl-notes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.dl-liste { align-self: stretch; display: grid; gap: 6px; }
+.dl-l { display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 46px; align-items: center; padding: 8px 14px; border: 1px solid var(--bord); border-radius: 10px; background: #fff; color: var(--navy); text-align: left; font-weight: 500; }
+.dl-l strong { color: var(--rouge); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dl-n { text-anchor: middle; font-family: 'Poppins', sans-serif; font-size: 12px; font-weight: 600; fill: #fff; pointer-events: none; }
 .dl-pt { fill: transparent; stroke: none; outline: none; }
 .dl-pt:focus-visible { stroke: var(--navy); stroke-width: 2; }
 .dl-repere { fill: var(--bleu); opacity: .38; pointer-events: none; }
-.dl-on, .dl-pt.dl-on { fill: var(--rouge); fill-opacity: .72; stroke: #fff; stroke-width: 2; }
+.dl-on, .dl-pt.dl-on { fill: var(--rouge); fill-opacity: .9; stroke: #fff; stroke-width: 2; }
 .petit-dl .dl-svg { max-width: 230px; cursor: default; }
 .bloq { border-color: var(--navy); }
 .bloq, .inst { margin-bottom: 18px; }

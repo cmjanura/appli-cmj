@@ -221,7 +221,7 @@
       }));
       L.rpe = RPES[seances.indexOf(s)];
       const f = FORMES[seances.indexOf(s)];
-      L.forme = { date: s.date, fatigue: f[0], sommeil: f[1], courbatures: f[2], stress: f[3], humeur: f[4], douleur: s.id === 's3b' ? 'Épaule côté droit' : null, zones: s.id === 's3b' ? [{ v: 'face', zone: 'Épaule', cote: 'droit' }] : [] };
+      L.forme = { date: s.date, fatigue: f[0], sommeil: f[1], courbatures: f[2], stress: f[3], humeur: f[4], douleur: s.id === 's3b' ? 'Épaule côté droit 2/10' : null, zones: s.id === 's3b' ? [{ v: 'face', zone: 'Épaule', cote: 'droit', n: 2 }] : [] };
       L.duree = DUREES[seances.indexOf(s)];
       if (s.id === 's3a') { L.exos.B2.sets[3].reps = 4; L.exos.D3.sets.forEach((t) => { t.fait = false; }); L.commentaire = 'Pas eu le temps pour le cou, la salle fermait.'; }
       if (s.id === 's3a') L.exos.B1.note = 'Bonne vitesse à la montée, dernière série plus dure.';

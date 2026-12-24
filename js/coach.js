@@ -190,7 +190,7 @@
   const serie = (l, dit = (v) => U.num(v)) => (l.every((v) => v === l[0]) ? dit(l[0]) : l.map(dit).join(l.length > 4 ? '\u00a0· ' : '\u00a0·\u00a0'));
   function compare(p, x) {
     const e = Store.exo(p.exo), m = Store.mesureExo(p), faits = x ? x.sets.filter((t) => t.fait) : [], borne = /\d\s*(?:s|m|min|km)\b/i.test(p.reps) ? null : /^(\d+)(?:\s*(?:-|à)\s*(\d+))?/i.exec(p.reps);
-    const prevu = [`${p.series} × ${p.reps}`, p.cible ? `cible ${p.cible}` : null, p.rer != null ? `RER\u00a0${U.num(p.rer)}` : null].filter(Boolean).join(', ');
+    const prevu = [`${p.series} × ${p.reps}`, p.cible ? Store.cibleTxt(p).toLowerCase() : null, p.rer != null ? `RER\u00a0${U.num(p.rer)}` : null].filter(Boolean).join(', ');
     if (!faits.length) return { etat: 'non', prevu };
     const de = (k) => faits.map((t) => t[k]).filter((v) => v != null), reps = de('reps'), rer = de('rer'), n = faits.length, sec = /^(?:(\d+):)?(\d+(?:[.,]\d+)?)\s*s?$/.exec(p.cible || '');
     const cote = /par côté|de chaque/i.exec(p.reps), val = { kg: 'charge', temps: 'temps', km: 'km', m: 'm' }[m], v = val ? de(val) : [];
@@ -345,17 +345,17 @@
       if (v) p.repos = v; else delete p.repos;
       repos.value = p.repos ? U.reposTxt(p.repos) : ''; garder();
     } });
-    const m = Store.mesureExo(p) || '';
+    const m = Store.mesureExo(p) || '', avecCible = e.course || p.cible;
     return h('article', { class: 'ee' },
       h('div', { class: 'ee-tete' }, h('span', { class: 'exo-code' }, code),
-        h('button', { type: 'button', class: 'ee-nom', 'aria-label': `${e.nom}, changer d'exercice`, onclick: () => choisirExo((x) => { p.exo = x.id; delete p.mesure; refaire(); }) }, e.nom),
+        h('button', { type: 'button', class: 'ee-nom', 'aria-label': `${e.nom}, changer d'exercice`, onclick: () => choisirExo((x) => { p.exo = x.id; delete p.mesure; if (!x.course) delete p.cible; refaire(); }) }, e.nom),
         h('div', { class: 'eb-act' },
           petit('↑', () => { deplacer(b.exos, k, -1); refaire(); }, { label: lab('Monter'), off: k === 0 }), petit('↓', () => { deplacer(b.exos, k, 1); refaire(); }, { label: lab('Descendre'), off: k === b.exos.length - 1 }),
           petit('Retirer', () => { b.exos.splice(k, 1); refaire(); }, { label: lab('Retirer') }))),
-      h('div', { class: 'ee-g' },
+      h('div', { class: 'ee-g' + (avecCible ? '' : ' six') },
         champ('Séries', nombre('series', 1, 20, 'Séries')), champ(e.course ? 'Distance ou durée' : 'Répétitions', texte('reps', { 'aria-label': lab(e.course ? 'Distance ou durée' : 'Répétitions') })),
         champ('Le client note', liste(Object.entries(NOTE).sort((x, y) => (x[0] === '') - (y[0] === '')), m, (v) => { if ((v || null) === (e.mesure || null)) delete p.mesure; else p.mesure = v || null; refaire(); })),
-        champ('RER', nombre('rer', 0, 10, 'RER', true)), champ('Tempo', tempo), champ('Repos', repos), champ('Cible', texte('cible', { placeholder: e.course ? '1:30' : '', 'aria-label': lab('Cible') }))),
+        champ('RER', nombre('rer', 0, 10, 'RER', true)), champ('Tempo', tempo), champ('Repos', repos), avecCible ? champ(e.course ? 'Chrono cible' : 'Cible', texte('cible', { placeholder: e.course ? '1:30' : '', 'aria-label': lab(e.course ? 'Chrono cible' : 'Cible') })) : null),
       champ('Consigne', texte('consigne', { 'aria-label': lab('Consigne') })),
       der ? h('p', { class: 'ee-der' }, h('strong', {}, 'Dernière fois '), `${Client.resume(der.prescription, der.sets)} (${U.fmtDM(der.date)})${der.note ? `. « ${der.note} »` : ''}`) : null);
   }
@@ -366,7 +366,7 @@
       h('section', { class: 'carte' },
         kv('État de forme', L.forme ? `${Store.scoreForme(L.forme)} sur 25` : '—'),
         L.forme ? h('p', { class: 'petit doux' }, Store.FORME.map((it) => `${it.q} : ${it.l[L.forme[it.k] - 1].toLowerCase()}`).join(' · ')) : null,
-        kv('Douleur', (L.forme && L.forme.douleur) || 'Aucune'), kv('RPE de la séance', L.rpe != null ? L.rpe : 'Pas terminée'), L.duree ? kv('Durée', `${L.duree} min`) : null,
+        kv('Douleur', (L.forme && L.forme.douleur) || 'Aucune'), L.forme && (L.forme.zones || []).length ? Douleur.vue(L.forme.zones) : null, kv('RPE de la séance', L.rpe != null ? L.rpe : 'Pas terminée'), L.duree ? kv('Durée', `${L.duree} min`) : null,
         L.commentaire ? kv('Commentaire', L.commentaire) : null),
       s.blocs.map((b) => h('section', { class: 'carte' },
         h('div', { class: 'bloc-tete' }, h('span', { class: 'bloc-lettre' }, b.lettre), h('span', { class: 'bloc-nom' }, b.nom)),
@@ -374,7 +374,7 @@
           const x = (L.exos || {})[`${b.lettre}${i + 1}`], faits = x ? x.sets.filter((t) => t.fait) : [], rers = faits.map((t) => t.rer).filter((v) => v != null);
           const moy = rers.length ? rers.reduce((t, v) => t + v, 0) / rers.length : null, d = moy != null && p.rer != null ? Math.round((moy - p.rer) * 10) / 10 : null;
           return h('div', { class: 'res' }, h('div', { class: 'res-nom' }, h('span', { class: 'exo-code' }, `${b.lettre}${i + 1}`), Store.exo(p.exo).nom),
-            h('div', { class: 'res-l' }, h('span', { class: 'doux' }, 'Prescrit'), h('span', {}, [`${p.series} × ${p.reps}`, p.cible ? `cible ${p.cible}` : null, p.rer != null ? `RER ${p.rer}` : null, p.tempo ? `tempo ${p.tempo}` : null].filter(Boolean).join(' · '))),
+            h('div', { class: 'res-l' }, h('span', { class: 'doux' }, 'Prescrit'), h('span', {}, [`${p.series} × ${p.reps}`, p.cible ? Store.cibleTxt(p).toLowerCase() : null, p.rer != null ? `RER ${p.rer}` : null, p.tempo ? `tempo ${p.tempo}` : null].filter(Boolean).join(' · '))),
             h('div', { class: 'res-l' }, h('span', { class: 'doux' }, 'Fait'), h('strong', {}, faits.length ? Client.resume(p, faits) : 'Pas fait')),
             d ? h('div', { class: 'res-l' }, h('span', { class: 'doux' }, 'Écart'), h('span', {}, `${d > 0 ? '+' : '−'}${U.num(Math.abs(d))} RER en moyenne : ${d > 0 ? 'plus facile' : 'plus dur'} que prévu`)) : null,
             x && x.note ? h('div', { class: 'res-l' }, h('span', { class: 'doux' }, 'Note'), h('span', {}, x.note)) : null);
